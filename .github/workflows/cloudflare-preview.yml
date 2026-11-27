@@ -1,0 +1,151 @@
+name: Cloudflare Pages preview
+
+# Publishes a throw-away preview of each pull request to Cloudflare Pages (Direct Upload).
+# It never touches GitHub Pages or the production site: previews are always deployed under a
+# non-production branch name, and the build is the root-baseurl, noindex variant of the site.
+# Setup (secrets, token permissions, project name): see "Cloudflare Pages previews" in README.md.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    # Fork PRs get no secrets, so only same-repository PRs (or a manual run) are deployed.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: write
+      pull-requests: write
+    env:
+      LANG: C.UTF-8
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME || 'my-blog-preview' }}
+      CF_PRODUCTION_BRANCH: main
+      PREVIEW_BRANCH: ${{ github.head_ref || github.ref_name }}
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::notice title=Cloudflare preview skipped::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to enable PR previews (see README.md)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! printf '%s' "$PREVIEW_BRANCH" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
+            echo "::error::Branch name contains characters that are not allowed for a preview deployment."
+            exit 1
+          fi
+          if [ "$PREVIEW_BRANCH" = "$CF_PRODUCTION_BRANCH" ]; then
+            echo "::error::Refusing to deploy '$PREVIEW_BRANCH': it is the Cloudflare production branch. This workflow only publishes previews."
+            exit 1
+          fi
+          if ! printf '%s' "$CF_PROJECT" | grep -Eq '^[a-z0-9][a-z0-9-]{0,57}$'; then
+            echo "::error::CLOUDFLARE_PROJECT_NAME must be lowercase letters, digits and hyphens."
+            exit 1
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.enabled == 'true'
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Build preview site (root baseurl, noindex)
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          QLOG_SITE_URL: https://${{ env.CF_PROJECT }}.pages.dev
+        run: ruby scripts/build-vercel.rb --destination "$RUNNER_TEMP/cf-site"
+
+      - name: Check preview build
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          QLOG_SITE_URL: https://${{ env.CF_PROJECT }}.pages.dev
+        run: bundle exec ruby scripts/check-site.rb "$RUNNER_TEMP/cf-site" '' "$QLOG_SITE_URL"
+
+      # `wrangler pages deploy` cannot create a missing project in CI (non-interactive), so create it once.
+      - name: Ensure Cloudflare Pages project exists
+        if: steps.config.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          api="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects"
+          body="$RUNNER_TEMP/cf-project.json"
+          code=$(curl -sS -o "$body" -w '%{http_code}' -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" "$api/$CF_PROJECT")
+          if [ "$code" = 200 ]; then
+            echo "Project '$CF_PROJECT' exists."
+          elif grep -Eq '"code": ?8000007' "$body"; then
+            echo "Project '$CF_PROJECT' not found; creating it (production branch: $CF_PRODUCTION_BRANCH)."
+            curl -fsS -X POST -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
+              --data "{\"name\":\"$CF_PROJECT\",\"production_branch\":\"$CF_PRODUCTION_BRANCH\"}" "$api" > /dev/null
+          else
+            echo "::error::Cloudflare API returned HTTP $code when looking up the project. Check the API token (needs Account > Cloudflare Pages > Edit) and the account ID."
+            cat "$body"
+            exit 1
+          fi
+
+      - name: Deploy preview to Cloudflare Pages
+        id: deploy
+        if: steps.config.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          command: pages deploy ${{ runner.temp }}/cf-site --project-name=${{ env.CF_PROJECT }} --branch=${{ env.PREVIEW_BRANCH }} --commit-hash=${{ github.event.pull_request.head.sha || github.sha }} --commit-message="Preview build ${{ github.run_number }}"
+
+      - name: Publish preview URL
+        if: steps.config.outputs.enabled == 'true' && steps.deploy.outcome == 'success'
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.deployment-url }}
+          ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+        run: |
+          {
+            echo "### Cloudflare Pages preview"
+            echo
+            echo "- Branch alias (always the latest build of this branch): ${ALIAS_URL:-not reported}"
+            echo "- This build: ${DEPLOY_URL:-not reported}"
+            echo
+            echo "Preview URLs are public unless Cloudflare Access is enabled for the project; they send \`X-Robots-Tag: noindex\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment preview URL on the pull request
+        if: github.event_name == 'pull_request' && steps.config.outputs.enabled == 'true' && steps.deploy.outcome == 'success'
+        uses: actions/github-script@v7
+        env:
+          DEPLOY_URL: ${{ steps.deploy.outputs.deployment-url }}
+          ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+        with:
+          script: |
+            const marker = '<!-- cloudflare-preview -->';
+            const alias = process.env.ALIAS_URL || '';
+            const build = process.env.DEPLOY_URL || '';
+            const body = [
+              marker,
+              '**Cloudflare Pages preview**',
+              '',
+              alias ? `- Latest for this branch: ${alias}` : null,
+              build ? `- This build (${context.sha.slice(0, 7)}): ${build}` : null,
+              '',
+              'Public link; search engines are told not to index it. Production is unchanged.',
+            ].filter(line => line !== null).join('\n');
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const existing = comments.find(c => c.user.type === 'Bot' && c.body.includes(marker));
+            if (existing) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
