@@ -39,7 +39,7 @@ jobs:
           VERIFY_DIR: ${{ runner.temp }}/qlog-verify
           QLOG_PLAYWRIGHT_DIR: ${{ runner.temp }}/qlog-browser
           SCREENSHOT_DIR: ${{ runner.temp }}/qlog-screenshots
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: responsive-screenshots
