@@ -353,109 +353,291 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* ==============================
-   HERO SECTION (homepage)
+   HERO (homepage) — full-bleed footage behind a quiet title, credits-style index at the foot.
+   assets/js/qlog-hero.js plays one clip (the dusk sea) in both modes, pauses
+   off-screen, and shows only the still poster for reduced motion or Save-Data. The wash over the
+   footage is mixed from the page colour, so light mode is a light veil with dark type and dark mode a
+   dark veil with light type. The layout flows (no absolute positions), so a short window makes the
+   hero taller instead of clipping it.
    ============================== */
+:root {
+  --ff-display: "Newsreader", "LXGW WenKai TC", Georgia, serif;
+  --ff-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --ff-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --qlog-hero-offset: 3rem;   /* Chirpy's mobile top bar; on desktop the hero runs under the nav */
+  --qlog-hero-grain: .07;
+}
+
+/* The hero breaks out of the content column to the viewport edges; clip keeps that from adding a scrollbar. */
+#main-wrapper { overflow-x: clip; }
+/* The home page uses the whole content width: no side panel next to the hero and the sections. */
+#main-wrapper:has(.qlog-home) #panel-wrapper { display: none !important; }
+#main-wrapper:has(.qlog-home) main {
+  flex: 0 0 100% !important;
+  max-width: 100% !important;
+}
+
 .qlog-hero {
-  padding: 4.5rem 0 3rem;
-  max-width: 640px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  min-height: calc(100svh - var(--qlog-hero-offset));
+  padding: 3.5rem 1.5rem 2.75rem;
+  overflow: hidden;
+  text-align: center;
+  color: var(--text-1);
+  /* The small lines over the footage: quieter than the title, but --text-2 alone sinks into the
+     footage's mid-tones (measured about 2.6:1 on a sunlit clip), so it leans towards --text-1. */
+  --qlog-hero-quiet: color-mix(in srgb, var(--text-1) 70%, var(--text-2));
+}
+
+/* Footage layer. Until a clip is ready (or without one) a soft gradient in the page palette stands in. */
+.qlog-hero-media {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background:
+    radial-gradient(70% 60% at 30% 70%, color-mix(in srgb, var(--fp-lived) 22%, transparent), transparent 70%),
+    radial-gradient(60% 50% at 75% 30%, color-mix(in srgb, var(--fp-visited) 22%, transparent), transparent 70%),
+    var(--bg);
+
+  video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.06);
+    transition: opacity 1.8s var(--ease), transform 24s cubic-bezier(0.2, 0.6, 0.2, 1);
+
+    &.is-playing {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+}
+
+/* The veil: lighter at the top under the nav, clearest across the middle, melting into the page at the foot. */
+.qlog-hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(80% 55% at 50% 48%, color-mix(in srgb, var(--bg) 50%, transparent), transparent 75%),
+    linear-gradient(to bottom,
+      color-mix(in srgb, var(--bg) 62%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 18%, transparent) 30%,
+      color-mix(in srgb, var(--bg) 22%, transparent) 62%,
+      var(--bg) 100%);
+}
+
+/* Film grain: texture, and it hides banding in smooth skies. */
+.qlog-hero-grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--qlog-hero-grain);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='.33 .33 .33 0 0 .33 .33 .33 0 0 .33 .33 .33 0 0 0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+.qlog-hero-content {
+  margin: auto 0;          /* centres the title in whatever height the hero has */
+  max-width: 48rem;
 
   .hero-label {
-    font-size: 0.7rem;
+    font-family: var(--ff-ui);
+    font-size: 0.74rem;
     font-weight: 500;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.26em;
     text-transform: uppercase;
-    color: var(--text-3);
-    margin-bottom: 1.5rem;
+    color: var(--qlog-hero-quiet);
+    margin: 0 0 1.6rem;
+    animation: fadeUp 1.2s var(--ease) 0.15s both;
   }
 
   .hero-title {
-    font-family: var(--ff-serif) !important;
-    font-size: 3.2rem !important;
-    font-weight: 600 !important;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    font-family: var(--ff-display) !important;
+    font-size: clamp(3.2rem, 8.5vw, 7.4rem) !important;
+    font-weight: 300 !important;
+    letter-spacing: -0.025em;
+    line-height: 1;
     color: var(--text-1);
-    margin-bottom: 2rem;
+    margin: 0 0 1.6rem;
+    animation: fadeUp 1.4s var(--ease) 0.35s both;
 
     em {
       font-style: italic;
-      color: var(--text-2);
-      font-weight: 500;
+      font-weight: 300;
     }
   }
 
-  .hero-quote {
-    border-left: 2px solid var(--text-3);
-    padding: 0 0 0 1.2rem;
-    margin: 0 0 0.6rem 0;
+  .hero-line {
+    font-family: var(--ff-serif-cjk);
+    font-size: clamp(0.98rem, 1.4vw, 1.12rem);
+    letter-spacing: 0.22em;
+    color: var(--qlog-hero-quiet);
+    margin: 0;
+    animation: fadeUp 1.4s var(--ease) 0.6s both;
+
+    em { font-style: normal; }
+  }
+}
+
+/* Credits-style index at the foot of the hero: no rules or leaders, just quiet numbered names. */
+.qlog-index {
+  margin-top: 3rem;
+  animation: fadeUp 1.4s var(--ease) 0.85s both;
+
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4rem 2.4rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.35rem 0;
+    font-family: var(--ff-display);
+    font-size: 1.02rem;
+    letter-spacing: 0.08em;
+    color: var(--text-2);
+    text-decoration: none;
+    border: none;
+    transition: color 0.3s var(--ease);
+
+    &:hover,
+    &:focus-visible {
+      color: var(--text-1);
+      border: none;
+    }
+  }
+
+  .qlog-index-no {
+    font-family: var(--ff-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qlog-hero-media video { transition: opacity 0.6s; transform: none; }
+}
+
+/* ===== Sections below the hero: numbered like the index ===== */
+.qlog-section-no {
+  font-family: var(--ff-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  color: var(--text-3);
+  margin: 0 0 0.6rem;
+}
+
+.qlog-home .qlog-section-title,
+.qlog-home .qlog-posts .posts-heading.qlog-section-title {
+  font-family: var(--ff-display) !important;
+  font-style: normal;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+  margin: 0 0 1.8rem;
+}
+
+.qlog-intro {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 6rem 0 1rem;
+
+  .intro-bio {
+    font-family: var(--ff-display);
+    font-size: clamp(1.2rem, 1.9vw, 1.45rem);
+    line-height: 1.65;
+    color: var(--text-1);
+    margin: 0 0 2rem;
+  }
+
+  .intro-quote {
+    border-left: 1.5px solid var(--text-3);
+    padding: 0 0 0 1.1rem;
+    margin: 0 0 1.2rem;
     background: none;
 
     p {
       font-family: var(--ff-serif-cjk);
-      font-size: 1.08rem;
-      color: var(--text-2);
-      letter-spacing: 0.08em;
-      margin: 0;
+      font-size: 1.05rem;
+      letter-spacing: 0.1em;
       line-height: 1.9;
-
-      em {
-        font-style: italic;
-      }
+      color: var(--text-2);
+      margin: 0;
     }
   }
 
-  .hero-sub {
-    font-size: 0.9rem;
-    color: var(--text-3);
-    margin-bottom: 2.2rem;
-    font-weight: 400;
+  .intro-meta {
+    font-family: var(--ff-ui);
+    font-size: 0.85rem;
+    color: var(--text-2);
+    margin: 0 0 2.4rem;
   }
 
-  .hero-actions {
+  .intro-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.8rem;
   }
 
   .btn-hero {
     display: inline-block;
-    padding: 0.6rem 1.8rem;
-    font-size: 0.88rem;
+    padding: 0.62rem 1.7rem;
+    font-family: var(--ff-ui);
+    font-size: 0.9rem;
     font-weight: 500;
     border-radius: var(--r-pill);
     text-decoration: none;
     transition: all 0.25s var(--ease);
-    cursor: pointer;
-    letter-spacing: -0.01em;
   }
 
   .btn-primary-hero {
     background: var(--text-1);
     color: var(--bg);
-    border: 1.5px solid var(--text-1);
+    border: 1px solid var(--text-1);
 
-    &:hover {
-      opacity: 0.85;
-      transform: translateY(-1px);
-    }
+    &:hover { opacity: 0.86; }
   }
 
   .btn-outline-hero {
     background: transparent;
     color: var(--text-1);
-    border: 1.5px solid var(--border);
+    border: 1px solid var(--border);
 
-    &:hover {
-      border-color: var(--text-2);
-      transform: translateY(-1px);
-    }
+    &:hover { border-color: var(--text-2); }
   }
 }
 
-.hero-divider {
-  border: none;
-  border-top: 1px solid var(--border);
-  margin: 0 0 3rem 0;
-  max-width: 640px;
+.qlog-home .qlog-posts {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 5rem 0 3rem;
+}
+
+.qlog-home .qlog-pagination {
+  max-width: 720px;
+  margin: 0 auto 4rem;
+}
+
+@media (max-width: 849px) {
+  .qlog-intro { padding: 4rem 0 1rem; }
 }
 
 /* ==============================
@@ -903,7 +1085,6 @@ a[class*="tag"],
   to { opacity: 1; transform: translateY(0); }
 }
 
-.qlog-hero { animation: fadeUp 0.5s var(--ease); }
 .qlog-posts { animation: fadeUp 0.6s var(--ease) 0.1s both; }
 .post-content { animation: fadeUp 0.5s var(--ease); }
 
@@ -911,14 +1092,6 @@ a[class*="tag"],
    RESPONSIVE
    ============================== */
 @media (max-width: 849px) {
-  .qlog-hero {
-    padding: 3rem 0 2rem;
-
-    .hero-title {
-      font-size: 2.2rem !important;
-    }
-  }
-
   .page-title-editorial,
   .post-title-editorial {
     font-size: 2rem !important;
@@ -1591,4 +1764,224 @@ a[class*="tag"],
 .post-content [id] { scroll-margin-top: 5rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* ==============================
+   TOP NAVIGATION (desktop, >= 850px)
+   Chirpy's sidebar restyled as a quiet bar across the top: the "Qlog" wordmark folds to "Q" once
+   the page scrolls, links are soft pills in the system UI font, and over the home hero the bar is
+   transparent. CSS only; _layouts/default.html is untouched. assets/js/qlog-sidebar.js moves the
+   search box in, splits the wordmark and sets .qlog-scrolled / .qlog-over-hero on <html>.
+   Below 850px Chirpy's own top bar and slide-in drawer stay exactly as they were.
+   ============================== */
+:root { --qlog-nav-h: 3.9rem; }
+
+@media (min-width: 850px) {
+  :root { --qlog-hero-offset: 0px; }
+
+  #sidebar {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 1.5rem;
+    width: 100% !important;
+    height: var(--qlog-nav-h) !important;
+    padding: 0 clamp(1.5rem, 4vw, 3.5rem) !important;
+    overflow: visible !important;
+    z-index: 1040;
+    font-family: var(--ff-ui);
+    color: var(--text-1);
+    border-right: 0 !important;
+    border-bottom: 1px solid var(--border) !important;
+    background: color-mix(in srgb, var(--bg) 78%, transparent) !important;
+    backdrop-filter: saturate(1.4) blur(18px);
+    -webkit-backdrop-filter: saturate(1.4) blur(18px);
+    transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease), color 0.4s var(--ease);
+
+    .profile-wrapper {
+      display: flex;
+      align-items: center;
+      flex: none;
+      width: auto;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    #avatar,
+    .site-subtitle { display: none !important; }
+
+    .site-title {
+      display: inline-flex !important;
+      align-items: baseline;
+      font-family: var(--ff-display) !important;
+      font-size: 1.45rem !important;
+      font-weight: 500 !important;
+      letter-spacing: -0.015em;
+      color: currentColor !important;
+      margin: 0 !important;
+    }
+
+    /* The wordmark: "log" folds away once the page scrolls, leaving the "Q". */
+    .qlog-mark-tail {
+      display: inline-block;
+      overflow: hidden;
+      max-width: 2.2em;
+      transition: max-width 0.55s var(--ease), opacity 0.35s var(--ease);
+    }
+
+    nav {
+      flex: 1 1 auto;
+      display: flex;
+      justify-content: flex-end;
+      width: auto !important;
+      min-width: 0;
+    }
+
+    ul.nav {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      gap: 0.45rem;
+      margin: 0;
+    }
+
+    ul > li:last-child::after { display: none; }
+
+    ul li.nav-item {
+      width: auto;
+      margin: 0 !important;
+      padding: 0 !important;
+      opacity: 1;
+    }
+
+    ul li.nav-item a.nav-link {
+      padding: 0.42rem 1rem !important;
+      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      border-radius: var(--r-pill);
+      font-family: var(--ff-ui) !important;
+      font-size: 0.88rem !important;
+      font-weight: 400 !important;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      color: currentColor !important;
+      transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease);
+
+      i { display: none; }
+      span { font-size: 100%; opacity: 0.9; }
+
+      &:hover {
+        background: color-mix(in srgb, currentColor 8%, transparent) !important;
+        border-color: color-mix(in srgb, currentColor 34%, transparent);
+      }
+    }
+
+    ul li.nav-item.active a.nav-link {
+      background: color-mix(in srgb, currentColor 11%, transparent) !important;
+      border-color: color-mix(in srgb, currentColor 30%, transparent);
+      font-weight: 500 !important;
+
+      span { opacity: 1; }
+    }
+
+    .qlog-nav-search {
+      flex: none;
+      display: flex;
+      align-items: center;
+    }
+
+    .sidebar-bottom {
+      flex: none;
+      gap: 0.45rem;
+      width: auto !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+
+    .sidebar-bottom #mode-toggle,
+    .sidebar-bottom .sidebar-social .sidebar-social-icon {
+      width: 2.2rem;
+      height: 2.2rem;
+      color: currentColor !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+
+      &:hover { background: color-mix(in srgb, currentColor 8%, transparent) !important; }
+    }
+
+    .sidebar-social { gap: 0.45rem; }
+
+    /* The text-size control belongs to articles; elsewhere the bar stays quiet. */
+    .font-sizer {
+      display: none !important;
+      flex: none;
+      width: auto;
+      padding: 0 !important;
+    }
+  }
+
+  body:has(.qlog-post) #sidebar .font-sizer { display: inline-flex !important; }
+
+  html.qlog-scrolled #sidebar .qlog-mark-tail {
+    max-width: 0;
+    opacity: 0;
+  }
+
+  /* Search: a round icon until focused, then it opens into a pill. */
+  .qlog-nav-search search {
+    width: 2.2rem;
+    height: 2.2rem;
+    max-width: none;
+    margin: 0 !important;
+    padding: 0 0 0 0.62rem;
+    align-items: center;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    background: transparent;
+    color: currentColor;
+    transition: width 0.35s var(--ease), background-color 0.25s var(--ease);
+
+    i { color: currentColor; opacity: 0.8; }
+    #search-input { color: currentColor; font-family: var(--ff-ui); font-size: 0.88rem; }
+
+    &:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    &:focus-within { width: 13rem; }
+  }
+
+  /* At the top of the home page the bar is clear over the hero; it frosts as soon as the page scrolls,
+     so the hero's title never shows through the links (assets/js/qlog-sidebar.js). */
+  html.qlog-over-hero #sidebar {
+    background: transparent !important;
+    border-bottom-color: transparent !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+  }
+
+  #main-wrapper {
+    margin-left: 0 !important;
+    padding-top: var(--qlog-nav-h);
+  }
+
+  /* The home hero slides up under the transparent bar and fills the first screen;
+     its top padding keeps the content clear of the bar. */
+  .qlog-home .qlog-hero {
+    margin-top: calc(-1 * var(--qlog-nav-h));
+    min-height: 100svh;
+    padding-top: calc(var(--qlog-nav-h) + 3rem);
+  }
+
+  /* Breadcrumb and search lived here; the search box is in the bar now. */
+  #topbar-wrapper { display: none !important; }
+
+  #toc-popup { left: 0; }
+}
+
+/* Mid-width screens: tighter pills so everything stays on one line. */
+@media (min-width: 850px) and (max-width: 1099px) {
+  #sidebar {
+    gap: 0.9rem;
+
+    ul.nav { gap: 0.3rem; }
+    ul li.nav-item a.nav-link { padding: 0.38rem 0.7rem !important; font-size: 0.85rem !important; }
+  }
 }

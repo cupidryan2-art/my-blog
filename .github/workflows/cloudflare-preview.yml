@@ -115,6 +115,13 @@ jobs:
         if: steps.config.outputs.enabled == 'true'
         run: bundle exec ruby scripts/check-site.rb "$RUNNER_TEMP/cf-site" '' "https://$CF_SUBDOMAIN"
 
+      # Pages answers Range requests with the whole file, and Safari will not play <video> without
+      # 206 responses. The worker (advanced mode) serves byte ranges for /assets/video/* only, as
+      # _routes.json limits it; neither file is a public asset. Checked by scripts/check-cf-worker.cjs.
+      - name: Add the video range worker
+        if: steps.config.outputs.enabled == 'true'
+        run: cp _cloudflare/_worker.js _cloudflare/_routes.json "$RUNNER_TEMP/cf-site/"
+
       - name: Deploy to Cloudflare Pages
         id: deploy
         if: steps.config.outputs.enabled == 'true'
