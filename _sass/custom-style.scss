@@ -354,7 +354,7 @@ h1, h2, h3, h4, h5, h6 {
 
 /* ==============================
    HERO (homepage) — full-bleed footage behind a quiet title, credits-style index at the foot.
-   assets/js/qlog-hero.js plays the day clip in light mode and the dusk clip in dark mode, pauses
+   assets/js/qlog-hero.js plays one clip (the dusk sea) in both modes, pauses
    off-screen, and shows only the still poster for reduced motion or Save-Data. The wash over the
    footage is mixed from the page colour, so light mode is a light veil with dark type and dark mode a
    dark veil with light type. The layout flows (no absolute positions), so a short window makes the
@@ -391,7 +391,7 @@ h1, h2, h3, h4, h5, h6 {
   text-align: center;
   color: var(--text-1);
   /* The small lines over the footage: quieter than the title, but --text-2 alone sinks into the
-     mid-tones of the day clip (about 2.6:1 at best), so it leans towards --text-1. */
+     footage's mid-tones (measured about 2.6:1 on a sunlit clip), so it leans towards --text-1. */
   --qlog-hero-quiet: color-mix(in srgb, var(--text-1) 70%, var(--text-2));
 }
 

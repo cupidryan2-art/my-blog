@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
-const videoPath = 'assets/video/hero-day-960.mp4';
+const videoPath = 'assets/video/hero-dusk-960.mp4';
 const file = fs.readFileSync(path.join(root, videoPath));
 const size = file.length;
 const ETAG = '"qlog-test"';

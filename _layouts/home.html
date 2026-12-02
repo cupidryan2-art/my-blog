@@ -7,11 +7,11 @@ layout: default
 
 <div class="qlog-home">
   {% if paginator.page == nil or paginator.page == 1 %}
-  <!-- ===== Hero: full-bleed footage behind the title; assets/js/qlog-hero.js picks day or dusk ===== -->
+  <!-- ===== Hero: full-bleed footage behind the title; assets/js/qlog-hero.js plays the clip ===== -->
   <section class="qlog-hero" aria-labelledby="heroName">
     <div class="qlog-hero-media" aria-hidden="true">
       <video class="qlog-hero-video" muted loop playsinline preload="none" disablepictureinpicture
-        data-day="{{ '/assets/video/hero-day' | relative_url }}" data-dusk="{{ '/assets/video/hero-dusk' | relative_url }}"></video>
+        data-src="{{ '/assets/video/hero-dusk' | relative_url }}"></video>
     </div>
     <div class="qlog-hero-shade" aria-hidden="true"></div>
     <div class="qlog-hero-grain" aria-hidden="true"></div>

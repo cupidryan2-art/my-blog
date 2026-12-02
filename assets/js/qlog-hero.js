@@ -1,33 +1,26 @@
 (function () {
   'use strict';
-  /* Home hero footage: the day clip in light mode, the dusk clip in dark mode. Files are
-     <base>-1920.mp4 / <base>-960.mp4 / <base>-poster.jpg under assets/video/ (made with
-     scripts/make-hero-video.sh). The poster is the still frame for reduced motion and Save-Data;
-     playback pauses while the hero is off screen. Until a clip plays, the CSS gradient shows. */
+  /* Home hero footage: one clip (the dusk sea) in both light and dark mode; the CSS veil over it
+     follows the theme. Files are <base>-1920.mp4 / <base>-960.mp4 / <base>-poster.jpg under
+     assets/video/ (made with scripts/make-hero-video.sh). The poster is the still frame for reduced
+     motion and Save-Data; playback pauses while the hero is off screen. Until a clip plays, the CSS
+     gradient shows. */
   var video = document.querySelector('.qlog-hero-video');
-  if (!video) return;
-  var root = document.documentElement;
-  var darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+  if (!video || !video.dataset.src) return;
+  var base = video.dataset.src;
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var saveData = !!(navigator.connection && navigator.connection.saveData);
   var onScreen = true, current = '';
+  video.poster = base + '-poster.jpg';
 
-  function isDark() {
-    var mode = root.getAttribute('data-mode');   // Chirpy sets this when the visitor picks a mode
-    return mode ? mode === 'dark' : darkScheme.matches;
-  }
   function stillOnly() { return reducedMotion.matches || saveData; }
   function sync() {
-    var base = video.dataset[isDark() ? 'dusk' : 'day'];
-    if (!base) return;
-    var width = window.innerWidth > 900 ? '1920' : '960';
-    var src = base + '-' + width + '.mp4';
-    video.poster = base + '-poster.jpg';
     if (stillOnly()) {
       video.pause(); video.removeAttribute('src'); video.load(); current = '';
       video.classList.add('is-playing');   // show the poster frame
       return;
     }
+    var src = base + '-' + (window.innerWidth > 900 ? '1920' : '960') + '.mp4';
     if (src !== current) {
       current = src;
       video.classList.remove('is-playing');
@@ -46,8 +39,6 @@
     }).observe(video);
   }
   document.addEventListener('visibilitychange', function () { if (document.hidden) video.pause(); else if (onScreen) sync(); });
-  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-mode'] });
-  darkScheme.addEventListener('change', sync);
   reducedMotion.addEventListener('change', sync);
   sync();
 })();
