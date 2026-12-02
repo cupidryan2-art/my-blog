@@ -12,6 +12,14 @@ const path = require('node:path');
   page.on('pageerror', error => errors.push(error.message));
   try {
     await page.goto(origin + '/');
+    // Desktop: the sidebar is a single-row bar across the top that also holds the search box.
+    const nav = await page.evaluate(() => {
+      const bar = document.getElementById('sidebar').getBoundingClientRect();
+      const rows = new Set([...document.querySelectorAll('#sidebar .nav-item')].map(li => Math.round(li.getBoundingClientRect().top)));
+      return { height: bar.height, width: bar.width, rows: rows.size, search: !!document.getElementById('search').closest('#sidebar') };
+    });
+    assert.ok(nav.height < 90 && nav.width >= 1279 && nav.rows === 1 && nav.search, 'desktop top navigation: ' + JSON.stringify(nav));
+    assert.equal(await page.locator('.qlog-hero-field span').count(), 5, 'home hero colour fields');
     await page.locator('#fsSlider').waitFor({ state: 'visible' });
     await page.locator('#fsSlider').focus();
     await page.keyboard.press('ArrowRight');

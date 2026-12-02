@@ -5,47 +5,55 @@ layout: default
 {% include font-sizer.html %}
 {% include social-links.html %}
 
-<!-- ===== Hero Section ===== -->
-<section class="qlog-hero">
-  <p class="hero-label">DATA SCIENCE · XMUM</p>
-  <h1 class="hero-title">Thoughts, stories,<br>and <em>words.</em></h1>
-  <blockquote class="hero-quote">
-    <p><em>靈臺方寸，未敢隨時俯仰。</em></p>
-  </blockquote>
-  <p class="hero-sub">A quiet place to think out loud.</p>
-  <div class="hero-actions">
-    <a href="{{ '/archives/' | relative_url }}" class="btn-hero btn-primary-hero">Read</a>
-    <a href="{{ '/about/' | relative_url }}" class="btn-hero btn-outline-hero">About</a>
-  </div>
-</section>
-
-<hr class="hero-divider">
-
-<!-- ===== Recent Posts ===== -->
-<section class="qlog-posts">
-  <h2 class="posts-heading">Recent Posts</h2>
-
-  {% assign visible_posts = paginator.posts | default: site.posts %}
-  {% for post in visible_posts %}
-  <article class="post-card">
-    <a href="{{ post.url | relative_url }}" class="post-card-link">
-      <h3 class="post-card-title">{{ post.title }}</h3>
-      <p class="post-card-excerpt">{{ post.excerpt | strip_html | truncate: 160 }}</p>
-      <div class="post-card-meta">
-        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y/%m/%d" }}</time>
-        {% for cat in post.categories %}
-        <span class="post-card-cat">{{ cat }}</span>
-        {% endfor %}
+<div class="qlog-home">
+  {% if paginator.page == nil or paginator.page == 1 %}
+  <!-- ===== Hero: introduction over a slowly drifting colour field ===== -->
+  <section class="qlog-hero" aria-labelledby="heroName">
+    <div class="qlog-hero-field" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="qlog-hero-grain" aria-hidden="true"></div>
+    <div class="qlog-hero-inner">
+      <p class="hero-label">Data Science · XMUM</p>
+      <h1 class="hero-title" id="heroName">Ruijie <em>Qiu</em></h1>
+      <p class="hero-bio">Exploring the intersection of data, design, and storytelling. I believe in the power of clean code and clear thinking.</p>
+      <blockquote class="hero-quote">
+        <p><em>靈臺方寸，未敢隨時俯仰。</em></p>
+      </blockquote>
+      <p class="hero-meta">Xiamen University Malaysia · B.Sc. Data Science · Sepang, Malaysia</p>
+      <div class="hero-actions">
+        <a href="{{ '/archives/' | relative_url }}" class="btn-hero btn-primary-hero">Read</a>
+        <a href="{{ '/about/' | relative_url }}" class="btn-hero btn-outline-hero">About</a>
       </div>
-    </a>
-  </article>
-  {% endfor %}
-</section>
+    </div>
+    <a class="hero-scroll" href="#recent">最近文章 ↓</a>
+  </section>
+  {% endif %}
 
-{% if paginator.total_pages > 1 %}
-<nav class="qlog-pagination" aria-label="文章分页">
-  {% if paginator.previous_page %}<a rel="prev" href="{{ paginator.previous_page_path | relative_url }}">← 上一页</a>{% endif %}
-  <span>第 {{ paginator.page }} / {{ paginator.total_pages }} 页</span>
-  {% if paginator.next_page %}<a rel="next" href="{{ paginator.next_page_path | relative_url }}">下一页 →</a>{% endif %}
-</nav>
-{% endif %}
+  <!-- ===== Recent Posts ===== -->
+  <section class="qlog-posts" id="recent">
+    <h2 class="posts-heading">Recent Posts</h2>
+
+    {% assign visible_posts = paginator.posts | default: site.posts %}
+    {% for post in visible_posts %}
+    <article class="post-card">
+      <a href="{{ post.url | relative_url }}" class="post-card-link">
+        <h3 class="post-card-title">{{ post.title }}</h3>
+        <p class="post-card-excerpt">{{ post.excerpt | strip_html | truncate: 160 }}</p>
+        <div class="post-card-meta">
+          <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y/%m/%d" }}</time>
+          {% for cat in post.categories %}
+          <span class="post-card-cat">{{ cat }}</span>
+          {% endfor %}
+        </div>
+      </a>
+    </article>
+    {% endfor %}
+  </section>
+
+  {% if paginator.total_pages > 1 %}
+  <nav class="qlog-pagination" aria-label="文章分页">
+    {% if paginator.previous_page %}<a rel="prev" href="{{ paginator.previous_page_path | relative_url }}">← 上一页</a>{% endif %}
+    <span>第 {{ paginator.page }} / {{ paginator.total_pages }} 页</span>
+    {% if paginator.next_page %}<a rel="next" href="{{ paginator.next_page_path | relative_url }}">下一页 →</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>

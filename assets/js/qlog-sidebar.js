@@ -10,6 +10,22 @@
     else sidebar.append(social);
     social.style.display = '';
   }
+  /* On desktop the sidebar is a top bar (see TOP NAVIGATION in _sass/custom-style.scss) and the search
+     box joins it; below 850px it goes back to Chirpy's own top bar. Moving the element keeps its listeners. */
+  var search = document.getElementById('search');
+  if (sidebar && search && window.matchMedia) {
+    var home = document.createElement('span');
+    home.hidden = true;
+    search.before(home);
+    var slot = document.createElement('div');
+    slot.className = 'qlog-nav-search';
+    var bottom = sidebar.querySelector('.sidebar-bottom');
+    if (bottom) bottom.before(slot); else sidebar.append(slot);
+    var wide = window.matchMedia('(min-width: 850px)');
+    var place = function () { if (wide.matches) slot.append(search); else home.after(search); };
+    place();
+    if (wide.addEventListener) wide.addEventListener('change', place); else wide.addListener(place);
+  }
   if (!sizer || !slider) return;
   if (sidebar) sidebar.append(sizer);
   sizer.style.display = '';
