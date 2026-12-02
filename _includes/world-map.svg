@@ -6,35 +6,36 @@
 </g>
 <g id="markers">
 <circle class="fp-pin" cx="391.1" cy="187.7" r="6" data-id="hangzhou" data-type="lived" data-name="杭州" data-date="2000-09"/>
-<circle class="fp-pin" cx="338.0" cy="272.5" r="6" data-id="kuala-lumpur" data-type="lived" data-name="吉隆坡 · XMUM" data-date="2024-09"/>
+<circle class="fp-pin" cx="338.0" cy="272.5" r="6" data-id="kuala-lumpur" data-type="lived" data-name="吉隆坡 · XMUM" data-date="2025"/>
 <circle class="fp-pin" cx="335.8" cy="239.0" r="5" data-id="bangkok" data-type="visited" data-name="曼谷" data-date="2024-12"/>
 <circle class="fp-pin" cx="344.6" cy="240.2" r="5" data-id="siem-reap" data-type="visited" data-name="暹粒 · 吴哥窟" data-date="2025-12"/>
-<circle class="fp-pin" cx="373.9" cy="307.3" r="5" data-id="bali" data-type="visited" data-name="巴厘岛" data-date="2024-06"/>
-<circle class="fp-pin" cx="343.4" cy="277.3" r="5" data-id="singapore" data-type="visited" data-name="新加坡" data-date="2024-09"/>
-<circle class="fp-pin" cx="339.3" cy="274.7" r="5" data-id="malacca" data-type="visited" data-name="马六甲" data-date="2024-11"/>
+<circle class="fp-pin" cx="373.9" cy="307.3" r="5" data-id="bali" data-type="visited" data-name="巴厘岛" data-date="2026"/>
+<circle class="fp-pin" cx="343.4" cy="277.3" r="5" data-id="singapore" data-type="visited" data-name="新加坡" data-date="2026"/>
+<circle class="fp-pin" cx="339.3" cy="274.7" r="5" data-id="malacca" data-type="visited" data-name="马六甲" data-date="2025"/>
 <circle class="fp-pin" cx="333.0" cy="261.9" r="5" data-id="langkawi" data-type="visited" data-name="兰卡威" data-date="2025-03"/>
-<circle class="fp-pin" cx="373.6" cy="212.4" r="5" data-id="hong-kong" data-type="visited" data-name="香港" data-date="2024-01"/>
-<circle class="fp-pin" cx="441.6" cy="170.9" r="5" data-id="tokyo" data-type="visited" data-name="东京" data-date="2023-07"/>
+<circle class="fp-pin" cx="373.6" cy="212.4" r="5" data-id="hong-kong" data-type="visited" data-name="香港" data-date="2014"/>
+<circle class="fp-pin" cx="441.6" cy="170.9" r="5" data-id="tokyo" data-type="visited" data-name="东京" data-date="2026"/>
 <circle class="fp-pin" cx="410.4" cy="165.0" r="5" data-id="seoul" data-type="visited" data-name="首尔" data-date="2023-01"/>
-<circle class="fp-pin" cx="408.1" cy="177.7" r="5" data-id="jeju" data-type="visited" data-name="济州岛" data-date="2023-01"/>
+<circle class="fp-pin" cx="408.1" cy="177.7" r="5" data-id="jeju" data-type="visited" data-name="济州岛" data-date="2025"/>
 <circle class="fp-pin" cx="385.0" cy="157.8" r="5" data-id="beijing" data-type="visited" data-name="北京" data-date="2022-07"/>
 <circle class="fp-pin" cx="387.1" cy="159.5" r="5" data-id="tianjin" data-type="visited" data-name="天津" data-date="2022-07"/>
 <circle class="fp-pin" cx="385.5" cy="167.8" r="5" data-id="jinan" data-type="visited" data-name="济南" data-date="2021-08"/>
 <circle class="fp-pin" cx="385.2" cy="169.3" r="5" data-id="taian" data-type="visited" data-name="泰安" data-date="2021-08"/>
 <circle class="fp-pin" cx="364.1" cy="175.0" r="5" data-id="xian" data-type="visited" data-name="西安" data-date="2021-07"/>
-<circle class="fp-pin" cx="408.3" cy="145.7" r="5" data-id="changchun" data-type="visited" data-name="长春" data-date="2020-01"/>
-<circle class="fp-pin" cx="414.4" cy="151.3" r="5" data-id="changbaishan" data-type="visited" data-name="长白山" data-date="2020-01"/>
+<circle class="fp-pin" cx="408.3" cy="145.7" r="5" data-id="changchun" data-type="visited" data-name="长春" data-date="2026-02"/>
+<circle class="fp-pin" cx="414.4" cy="151.3" r="5" data-id="changbaishan" data-type="visited" data-name="长白山" data-date="2026-02"/>
 <circle class="fp-pin" cx="394.7" cy="184.7" r="5" data-id="shanghai" data-type="visited" data-name="上海" data-date="2019-05"/>
-<circle class="fp-pin" cx="388.2" cy="182.1" r="5" data-id="nanjing" data-type="visited" data-name="南京" data-date="2020-10"/>
+<circle class="fp-pin" cx="388.2" cy="182.1" r="5" data-id="nanjing" data-type="visited" data-name="南京" data-date="2025"/>
 <circle class="fp-pin" cx="392.5" cy="184.5" r="5" data-id="suzhou" data-type="visited" data-name="苏州" data-date="2020-10"/>
-<circle class="fp-pin" cx="372.0" cy="194.0" r="5" data-id="changsha" data-type="visited" data-name="长沙" data-date="2021-06"/>
-<circle class="fp-pin" cx="372.9" cy="190.5" r="5" data-id="yueyang" data-type="visited" data-name="岳阳" data-date="2021-06"/>
-<circle class="fp-pin" cx="350.1" cy="186.7" r="5" data-id="chengdu" data-type="visited" data-name="成都" data-date="2022-04"/>
-<circle class="fp-pin" cx="349.0" cy="189.9" r="5" data-id="leshan" data-type="visited" data-name="乐山" data-date="2022-04"/>
-<circle class="fp-pin" cx="364.3" cy="203.2" r="5" data-id="guilin" data-type="visited" data-name="桂林" data-date="2021-10"/>
+<circle class="fp-pin" cx="372.0" cy="194.0" r="5" data-id="changsha" data-type="visited" data-name="长沙" data-date="2025-06"/>
+<circle class="fp-pin" cx="372.9" cy="190.5" r="5" data-id="yueyang" data-type="visited" data-name="岳阳" data-date="2025-06"/>
+<circle class="fp-pin" cx="350.1" cy="186.7" r="5" data-id="chengdu" data-type="visited" data-name="成都" data-date="2025-06"/>
+<circle class="fp-pin" cx="349.0" cy="189.9" r="5" data-id="leshan" data-type="visited" data-name="乐山" data-date="2025-06"/>
+<circle class="fp-pin" cx="364.3" cy="203.2" r="5" data-id="guilin" data-type="visited" data-name="桂林" data-date="2024"/>
 <circle class="fp-pin" cx="373.4" cy="211.7" r="5" data-id="shenzhen" data-type="visited" data-name="深圳" data-date="2023-06"/>
-<circle class="fp-pin" cx="360.2" cy="215.0" r="5" data-id="beihai" data-type="visited" data-name="北海" data-date="2021-10"/>
-<circle class="fp-pin" cx="360.1" cy="216.4" r="5" data-id="weizhou" data-type="visited" data-name="涠洲岛" data-date="2021-10"/>
+<circle class="fp-pin" cx="360.2" cy="215.0" r="5" data-id="beihai" data-type="visited" data-name="北海" data-date="2024"/>
+<circle class="fp-pin" cx="360.1" cy="216.4" r="5" data-id="weizhou" data-type="visited" data-name="涠洲岛" data-date="2024"/>
+<circle class="fp-pin" cx="347.1" cy="167.9" r="5" data-id="qinghai" data-type="visited" data-name="青海" data-date="2026-08"/>
 <circle class="fp-pin" cx="470.6" cy="386.5" r="5" data-id="sydney" data-type="visited" data-name="悉尼" data-date="2026-11"/>
 </g>
 </svg>

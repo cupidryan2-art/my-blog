@@ -44,16 +44,29 @@ layout: default
 
   <section class="fp-places" id="fpPlaces" aria-labelledby="fpPlacesTitle">
     <div class="fp-section-heading"><h2 id="fpPlacesTitle">行过之处</h2><span>按年拾记</span></div>
-    {% assign sorted_fps = site.data.footprint | sort: 'date' | reverse %}
+    {%- comment -%} One entry per visit ("date|id"), so a place visited in several years is listed under each. {%- endcomment -%}
+    {% assign fp_entries = '' | split: '' %}
+    {% for fp in site.data.footprint %}
+      {% capture fp_entry %}{{ fp.date }}|{{ fp.id }}{% endcapture %}
+      {% assign fp_entries = fp_entries | push: fp_entry %}
+      {% for visit in fp.visits %}
+        {% capture fp_entry %}{{ visit }}|{{ fp.id }}{% endcapture %}
+        {% assign fp_entries = fp_entries | push: fp_entry %}
+      {% endfor %}
+    {% endfor %}
+    {% assign fp_entries = fp_entries | sort | reverse %}
     {% assign prev_year = '' %}
-    {% for fp in sorted_fps %}
-      {% assign cur_year = fp.date | slice: 0, 4 %}
+    {% for entry in fp_entries %}
+      {% assign entry_parts = entry | split: '|' %}
+      {% assign entry_date = entry_parts[0] %}
+      {% assign fp = site.data.footprint | where: 'id', entry_parts[1] | first %}
+      {% assign cur_year = entry_date | slice: 0, 4 %}
       {% if cur_year != prev_year %}
         {% unless forloop.first %}</ul></div>{% endunless %}
         <div class="fp-year-row"><h3>{{ cur_year }}</h3><ul>
         {% assign prev_year = cur_year %}
       {% endif %}
-      <li><button type="button" class="fp-place" data-id="{{ fp.id | escape }}" aria-label="在地图上定位：{{ fp.name | escape }}，{{ fp.date }}，{% if fp.type == 'lived' %}长居{% else %}到访{% endif %}">
+      <li><button type="button" class="fp-place" data-id="{{ fp.id | escape }}" aria-label="在地图上定位：{{ fp.name | escape }}，{{ entry_date }}，{% if fp.type == 'lived' %}长居{% else %}到访{% endif %}">
         <span>{{ fp.name }}</span>{% if fp.type == 'lived' %}<small>长居</small>{% endif %}
       </button>{% if fp.content and fp.content.size > 0 %}<button type="button" class="fp-read" data-id="{{ fp.id | escape }}" aria-label="阅读 {{ fp.name | escape }} 的游记">阅读</button>{% endif %}</li>
       {% if forloop.last %}</ul></div>{% endif %}

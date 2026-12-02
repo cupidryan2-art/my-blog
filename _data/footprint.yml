@@ -11,7 +11,7 @@
 
 - id: kuala-lumpur
   name: 吉隆坡 · XMUM
-  date: "2024-09"
+  date: "2025"
   lat: 2.9213
   lng: 101.7768
   type: lived
@@ -39,21 +39,21 @@
 
 - id: bali
   name: 巴厘岛
-  date: "2024-06"
+  date: "2026"
   lat: -8.3405
   lng: 115.0920
   type: visited
 
 - id: singapore
   name: 新加坡
-  date: "2024-09"
+  date: "2026"
   lat: 1.3521
   lng: 103.8198
   type: visited
 
 - id: malacca
   name: 马六甲
-  date: "2024-11"
+  date: "2025"
   lat: 2.1896
   lng: 102.2501
   type: visited
@@ -67,7 +67,7 @@
 
 - id: hong-kong
   name: 香港
-  date: "2024-01"
+  date: "2014"
   lat: 22.3193
   lng: 114.1694
   type: visited
@@ -75,10 +75,11 @@
 # 东亚
 - id: tokyo
   name: 东京
-  date: "2023-07"
+  date: "2026"
   lat: 35.6762
   lng: 139.6503
   type: visited
+  visits: ["2019"]
 
 - id: seoul
   name: 首尔
@@ -89,7 +90,7 @@
 
 - id: jeju
   name: 济州岛
-  date: "2023-01"
+  date: "2025"
   lat: 33.4890
   lng: 126.4983
   type: visited
@@ -132,14 +133,14 @@
 
 - id: changchun
   name: 长春
-  date: "2020-01"
+  date: "2026-02"
   lat: 43.8171
   lng: 125.3235
   type: visited
 
 - id: changbaishan
   name: 长白山
-  date: "2020-01"
+  date: "2026-02"
   lat: 42.0105
   lng: 128.0810
   type: visited
@@ -154,7 +155,7 @@
 
 - id: nanjing
   name: 南京
-  date: "2020-10"
+  date: "2025"
   lat: 32.0603
   lng: 118.7969
   type: visited
@@ -169,14 +170,14 @@
 # 中国 · 华中
 - id: changsha
   name: 长沙
-  date: "2021-06"
+  date: "2025-06"
   lat: 28.2282
   lng: 112.9388
   type: visited
 
 - id: yueyang
   name: 岳阳
-  date: "2021-06"
+  date: "2025-06"
   lat: 29.3570
   lng: 113.1292
   type: visited
@@ -184,21 +185,21 @@
 # 中国 · 西南
 - id: chengdu
   name: 成都
-  date: "2022-04"
+  date: "2025-06"
   lat: 30.5728
   lng: 104.0668
   type: visited
 
 - id: leshan
   name: 乐山
-  date: "2022-04"
+  date: "2025-06"
   lat: 29.5523
   lng: 103.7659
   type: visited
 
 - id: guilin
   name: 桂林
-  date: "2021-10"
+  date: "2024"
   lat: 25.2736
   lng: 110.2907
   type: visited
@@ -213,16 +214,24 @@
 
 - id: beihai
   name: 北海
-  date: "2021-10"
+  date: "2024"
   lat: 21.4733
   lng: 109.1190
   type: visited
 
 - id: weizhou
   name: 涠洲岛
-  date: "2021-10"
+  date: "2024"
   lat: 21.0400
   lng: 109.1200
+  type: visited
+
+# 中国 · 西北
+- id: qinghai
+  name: 青海
+  date: "2026-08"
+  lat: 36.6171
+  lng: 101.7782
   type: visited
 
 # 大洋洲
