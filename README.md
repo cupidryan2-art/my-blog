@@ -40,17 +40,22 @@ GitHub Pages (`https://cupidryan2-art.github.io/my-blog`, baseurl `/my-blog`) is
 
 `.github/dependabot.yml` opens weekly update PRs for GitHub Actions and Bundler. They are proposals only: review each manually (no auto-merge), and do not accept gem additions without explicit confirmation. The Playwright version in CI is pinned deliberately.
 
-## Cloudflare Pages previews
+## Cloudflare Pages
 
-`.github/workflows/cloudflare-preview.yml` publishes every same-repository pull request to Cloudflare Pages (Direct Upload) so the change can be viewed before merging. It builds the root-baseurl, `noindex` variant (the same build as the Vercel mirror), runs `scripts/check-site.rb` on it, then deploys it under the PR branch name. It never touches GitHub Pages or production, and it does not run on pushes to `main`.
+`.github/workflows/cloudflare-preview.yml` publishes the site to Cloudflare Pages (Direct Upload), alongside GitHub Pages:
 
-One-time setup (nothing is deployed until the secrets exist; until then the job just skips with a notice):
+- **Production**: every push to `main` (or a manual run on `main`) deploys to `https://<project>.pages.dev` (default project `cupid-blog`).
+- **Previews**: every same-repository pull request deploys to `https://<branch>.<project>.pages.dev` and the URL is posted as a PR comment.
+
+Both use the root-baseurl, `noindex` build (the same variant as the old Vercel mirror) and are checked with `scripts/check-site.rb` first, so GitHub Pages stays the indexed primary site. The workflow reads the project's real `pages.dev` subdomain from the Cloudflare API, because Cloudflare appends characters when a name is already taken.
+
+One-time setup (until the secrets exist the job just skips with a notice):
 
 1. Create a free Cloudflare account. Under *My Profile > API Tokens* create a custom token with the permission **Account > Cloudflare Pages > Edit**.
-2. Find your **Account ID** (dashboard, *Zone Overview* page, right-hand *API* section; or the account home URL).
+2. Find your **Account ID** in the Cloudflare dashboard.
 3. In the GitHub repository open *Settings > Secrets and variables > Actions* and add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never paste the token anywhere else.
-4. Optional: add the repository *variable* `CLOUDFLARE_PROJECT_NAME` (default `my-blog-preview`; lowercase letters, digits, hyphens). The workflow creates the Pages project on first run, with `main` as its production branch; nothing is ever deployed to production.
+4. Optional: the repository *variable* `CLOUDFLARE_PROJECT_NAME` overrides the project name (lowercase letters, digits, hyphens). The workflow creates the project on first run with `main` as its production branch. A `*.pages.dev` subdomain cannot be renamed later; a new name means a new project.
 
-The preview address appears in the pull request as a comment and in the run's job summary: `https://<branch>.<project>.pages.dev` always points at the latest build of that branch. Preview URLs are public unless you enable Cloudflare Access for the project; Cloudflare sends `X-Robots-Tag: noindex` on previews. A Direct Upload project cannot be switched to Git integration later. If the project name is already taken globally, Cloudflare appends random characters to the subdomain; only the preview's meta URLs are affected.
+Preview URLs are public unless Cloudflare Access is enabled for the project; Cloudflare also sends `X-Robots-Tag: noindex` on previews. A Direct Upload project cannot be switched to Git integration later.
 
 See AGENTS.md for deployment constraints and source boundaries. Existing untracked posts are not publication-ready just because they build.

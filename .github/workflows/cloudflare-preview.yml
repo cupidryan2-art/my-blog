@@ -1,11 +1,14 @@
-name: Cloudflare Pages preview
+name: Cloudflare Pages
 
-# Publishes a throw-away preview of each pull request to Cloudflare Pages (Direct Upload).
-# It never touches GitHub Pages or the production site: previews are always deployed under a
-# non-production branch name, and the build is the root-baseurl, noindex variant of the site.
-# Setup (secrets, token permissions, project name): see "Cloudflare Pages previews" in README.md.
+# Publishes the site to Cloudflare Pages (Direct Upload), independent of GitHub Pages:
+# - push to main (or a manual run on main): production deployment at https://<project>.pages.dev
+# - same-repository pull request: preview deployment at https://<branch>.<project>.pages.dev
+# Both use the root-baseurl, noindex build, so GitHub Pages stays the indexed primary site.
+# Setup (secrets, token permissions, project name): see "Cloudflare Pages" in README.md.
 
 on:
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -13,13 +16,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-preview-${{ github.ref }}
-  cancel-in-progress: true
+  group: cloudflare-pages-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  preview:
-    # Fork PRs get no secrets, so only same-repository PRs (or a manual run) are deployed.
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+  cloudflare:
+    # Fork PRs get no secrets, so only same-repository PRs, pushes and manual runs deploy.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -30,7 +33,7 @@ jobs:
       LANG: C.UTF-8
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CF_PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME || 'my-blog-preview' }}
+      CF_PROJECT: ${{ vars.CLOUDFLARE_PROJECT_NAME || 'cupid-blog' }}
       CF_PRODUCTION_BRANCH: main
       PREVIEW_BRANCH: ${{ github.head_ref || github.ref_name }}
     steps:
@@ -39,46 +42,36 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            echo "::notice title=Cloudflare preview skipped::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to enable PR previews (see README.md)."
+            echo "::notice title=Cloudflare deploy skipped::Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to enable Cloudflare Pages (see README.md)."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             exit 0
-          fi
-          if ! printf '%s' "$PREVIEW_BRANCH" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
-            echo "::error::Branch name contains characters that are not allowed for a preview deployment."
-            exit 1
-          fi
-          if [ "$PREVIEW_BRANCH" = "$CF_PRODUCTION_BRANCH" ]; then
-            echo "::error::Refusing to deploy '$PREVIEW_BRANCH': it is the Cloudflare production branch. This workflow only publishes previews."
-            exit 1
           fi
           if ! printf '%s' "$CF_PROJECT" | grep -Eq '^[a-z0-9][a-z0-9-]{0,57}$'; then
             echo "::error::CLOUDFLARE_PROJECT_NAME must be lowercase letters, digits and hyphens."
             exit 1
           fi
-          echo "enabled=true" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v4
-        if: steps.config.outputs.enabled == 'true'
-
-      - uses: ruby/setup-ruby@v1
-        if: steps.config.outputs.enabled == 'true'
-        with:
-          ruby-version: '3.3'
-          bundler-cache: true
-
-      - name: Build preview site (root baseurl, noindex)
-        if: steps.config.outputs.enabled == 'true'
-        env:
-          QLOG_SITE_URL: https://${{ env.CF_PROJECT }}.pages.dev
-        run: ruby scripts/build-vercel.rb --destination "$RUNNER_TEMP/cf-site"
-
-      - name: Check preview build
-        if: steps.config.outputs.enabled == 'true'
-        env:
-          QLOG_SITE_URL: https://${{ env.CF_PROJECT }}.pages.dev
-        run: bundle exec ruby scripts/check-site.rb "$RUNNER_TEMP/cf-site" '' "$QLOG_SITE_URL"
+          if [ "$GITHUB_REF" = "refs/heads/$CF_PRODUCTION_BRANCH" ] && [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+            mode=production; branch="$CF_PRODUCTION_BRANCH"
+          else
+            mode=preview; branch="$PREVIEW_BRANCH"
+            if ! printf '%s' "$branch" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
+              echo "::error::Branch name contains characters that are not allowed for a preview deployment."
+              exit 1
+            fi
+            if [ "$branch" = "$CF_PRODUCTION_BRANCH" ]; then
+              echo "::error::Refusing to publish '$branch' as a preview: it is the production branch."
+              exit 1
+            fi
+          fi
+          echo "Mode: $mode (branch $branch)"
+          {
+            echo "enabled=true"
+            echo "mode=$mode"
+            echo "branch=$branch"
+          } >> "$GITHUB_OUTPUT"
 
       # `wrangler pages deploy` cannot create a missing project in CI (non-interactive), so create it once.
+      # The project's pages.dev subdomain can differ from its name (Cloudflare adds characters when taken).
       - name: Ensure Cloudflare Pages project exists
         if: steps.config.outputs.enabled == 'true'
         run: |
@@ -90,15 +83,39 @@ jobs:
             echo "Project '$CF_PROJECT' exists."
           elif grep -Eq '"code": ?8000007' "$body"; then
             echo "Project '$CF_PROJECT' not found; creating it (production branch: $CF_PRODUCTION_BRANCH)."
-            curl -fsS -X POST -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
-              --data "{\"name\":\"$CF_PROJECT\",\"production_branch\":\"$CF_PRODUCTION_BRANCH\"}" "$api" > /dev/null
+            curl -fsS -o "$body" -X POST -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" -H "Content-Type: application/json" \
+              --data "{\"name\":\"$CF_PROJECT\",\"production_branch\":\"$CF_PRODUCTION_BRANCH\"}" "$api"
           else
             echo "::error::Cloudflare API returned HTTP $code when looking up the project. Check the API token (needs Account > Cloudflare Pages > Edit) and the account ID."
             cat "$body"
             exit 1
           fi
+          subdomain=$(jq -r '.result.subdomain // empty' "$body")
+          if ! printf '%s' "$subdomain" | grep -Eq '^[a-z0-9-]+\.pages\.dev$'; then
+            echo "::error::Cloudflare did not report a pages.dev subdomain for '$CF_PROJECT'."
+            exit 1
+          fi
+          echo "Site origin: https://$subdomain"
+          echo "CF_SUBDOMAIN=$subdomain" >> "$GITHUB_ENV"
 
-      - name: Deploy preview to Cloudflare Pages
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.enabled == 'true'
+
+      - uses: ruby/setup-ruby@v1
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Build site (root baseurl, noindex)
+        if: steps.config.outputs.enabled == 'true'
+        run: QLOG_SITE_URL="https://$CF_SUBDOMAIN" ruby scripts/build-vercel.rb --destination "$RUNNER_TEMP/cf-site"
+
+      - name: Check build
+        if: steps.config.outputs.enabled == 'true'
+        run: bundle exec ruby scripts/check-site.rb "$RUNNER_TEMP/cf-site" '' "https://$CF_SUBDOMAIN"
+
+      - name: Deploy to Cloudflare Pages
         id: deploy
         if: steps.config.outputs.enabled == 'true'
         uses: cloudflare/wrangler-action@v4
@@ -106,21 +123,26 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
-          command: pages deploy ${{ runner.temp }}/cf-site --project-name=${{ env.CF_PROJECT }} --branch=${{ env.PREVIEW_BRANCH }} --commit-hash=${{ github.event.pull_request.head.sha || github.sha }} --commit-message="Preview build ${{ github.run_number }}"
+          command: pages deploy ${{ runner.temp }}/cf-site --project-name=${{ env.CF_PROJECT }} --branch=${{ steps.config.outputs.branch }} --commit-hash=${{ github.event.pull_request.head.sha || github.sha }} --commit-message="${{ steps.config.outputs.mode }} build ${{ github.run_number }}" --commit-dirty=true
 
-      - name: Publish preview URL
+      - name: Publish URLs
         if: steps.config.outputs.enabled == 'true' && steps.deploy.outcome == 'success'
         env:
+          MODE: ${{ steps.config.outputs.mode }}
           DEPLOY_URL: ${{ steps.deploy.outputs.deployment-url }}
           ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
         run: |
           {
-            echo "### Cloudflare Pages preview"
+            echo "### Cloudflare Pages ($MODE)"
             echo
-            echo "- Branch alias (always the latest build of this branch): ${ALIAS_URL:-not reported}"
+            if [ "$MODE" = production ]; then
+              echo "- Site: https://$CF_SUBDOMAIN"
+            else
+              echo "- Branch alias (always the latest build of this branch): ${ALIAS_URL:-not reported}"
+            fi
             echo "- This build: ${DEPLOY_URL:-not reported}"
             echo
-            echo "Preview URLs are public unless Cloudflare Access is enabled for the project; they send \`X-Robots-Tag: noindex\`."
+            echo "Pages carry \`noindex\`; GitHub Pages remains the indexed primary site."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Comment preview URL on the pull request
@@ -129,6 +151,7 @@ jobs:
         env:
           DEPLOY_URL: ${{ steps.deploy.outputs.deployment-url }}
           ALIAS_URL: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         with:
           script: |
             const marker = '<!-- cloudflare-preview -->';
@@ -139,7 +162,7 @@ jobs:
               '**Cloudflare Pages preview**',
               '',
               alias ? `- Latest for this branch: ${alias}` : null,
-              build ? `- This build (${context.sha.slice(0, 7)}): ${build}` : null,
+              build ? `- This build (${(process.env.HEAD_SHA || '').slice(0, 7)}): ${build}` : null,
               '',
               'Public link; search engines are told not to index it. Production is unchanged.',
             ].filter(line => line !== null).join('\n');
