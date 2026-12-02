@@ -9,7 +9,13 @@ rows.each do |row|
   abort 'Invalid or duplicate place ID' unless row.is_a?(Hash) && row['id'].is_a?(String) && row['id'].match?(/\A[a-z0-9-]+\z/) && ids.add?(row['id'])
   abort "#{row['id']}: missing name" unless row['name'].is_a?(String) && !row['name'].empty?
   abort "#{row['id']}: empty description" if row.key?('description') && !(row['description'].is_a?(String) && !row['description'].empty?)
-  abort "#{row['id']}: invalid date/type" unless row['date'].is_a?(String) && row['date'].match?(/\A\d{4}-(0[1-9]|1[0-2])\z/) && %w[lived visited].include?(row['type'])
+  # A date is a year, or year-month when the month is known.
+  date_ok = ->(d) { d.is_a?(String) && d.match?(/\A\d{4}(-(0[1-9]|1[0-2]))?\z/) }
+  abort "#{row['id']}: invalid date/type" unless date_ok.(row['date']) && %w[lived visited].include?(row['type'])
+  if row.key?('visits')
+    visits = row['visits']
+    abort "#{row['id']}: visits must be a list of earlier dates" unless visits.is_a?(Array) && !visits.empty? && visits.all? { |v| date_ok.(v) && v < row['date'] } && visits.uniq.size == visits.size
+  end
   abort "#{row['id']}: invalid coordinates" unless row['lat'].is_a?(Numeric) && (-90..90).cover?(row['lat']) && row['lng'].is_a?(Numeric) && (-180..180).cover?(row['lng'])
   abort "#{row['id']}: content must be array" if row.key?('content') && !row['content'].is_a?(Array)
   (row['content'] || []).each do |block|

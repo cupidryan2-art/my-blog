@@ -6,6 +6,7 @@
   var geometry = window.QlogMapGeometry;
   var byId = new Map();
   var MIN_W = 100;
+  var DATE = /^\d{4}(-(0[1-9]|1[0-2]))?$/;   // a year, or year-month when the month is known
   var MARKER_PX = 0.8;   // on-screen pixels per SVG unit of marker radius (lived r=6, visited r=5)
   function imageURL(src) {
     if (typeof src !== 'string' || !/^\/assets\/img\/[\w\u0080-￿./-]+$/.test(src) || src.includes('..')) throw new Error('Invalid image path');
@@ -15,7 +16,9 @@
     var places = JSON.parse(dataElement.dataset.places);
     if (!Array.isArray(places) || !places.length) throw new Error('No places');
     places.forEach(function (place) {
-      if (!place || !/^[a-z0-9-]+$/.test(place.id) || byId.has(place.id) || typeof place.name !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(place.date) || !['lived', 'visited'].includes(place.type)) throw new Error('Invalid place');
+      if (!place || !/^[a-z0-9-]+$/.test(place.id) || byId.has(place.id) || typeof place.name !== 'string' || !DATE.test(place.date) || !['lived', 'visited'].includes(place.type)) throw new Error('Invalid place');
+      if (place.visits === undefined || place.visits === null) place.visits = [];
+      if (!Array.isArray(place.visits) || !place.visits.every(function (v) { return DATE.test(v); })) throw new Error('Invalid visits');
       if (place.content === undefined || place.content === null) place.content = [];
       if (!Array.isArray(place.content)) throw new Error('Invalid content');
       place.content.forEach(function (block) {
@@ -59,7 +62,8 @@
     if (className) el.className = className;
     return el;
   }
-  function label(place) { return place.name + '，' + place.date + '，' + (place.type === 'lived' ? '长居' : '到访'); }
+  function dates(place) { return [place.date].concat(place.visits).join('、'); }
+  function label(place) { return place.name + '，' + dates(place) + '，' + (place.type === 'lived' ? '长居' : '到访'); }
   function point(clientX, clientY, matrix) {
     var p = svg.createSVGPoint(); p.x = clientX; p.y = clientY;
     return p.matrixTransform(matrix || svg.getScreenCTM().inverse());
@@ -95,7 +99,7 @@
     group.append(pin);
     var marker = { place: place, el: group, x: x, y: y };
     markers.push(marker);
-    function tip() { showTooltip(x, y, place.name + ' · ' + place.date + (place.content.length ? ' · 点击阅读' : '')); }
+    function tip() { showTooltip(x, y, place.name + ' · ' + dates(place) + (place.content.length ? ' · 点击阅读' : '')); }
     group.addEventListener('mouseenter', tip); group.addEventListener('focus', tip);
     group.addEventListener('mouseleave', function () { if (active !== marker) tooltip.hidden = true; });
     group.addEventListener('blur', function () { tooltip.hidden = true; });
@@ -168,7 +172,7 @@
     document.getElementById('fpZoomIn').disabled = vb.w <= MIN_W;
     document.getElementById('fpZoomOut').disabled = vb.w >= 960;
     render();
-    if (active && !active.cluster && active.el.style.display !== 'none') showTooltip(active.x, active.y, active.place.name + ' · ' + active.place.date);
+    if (active && !active.cluster && active.el.style.display !== 'none') showTooltip(active.x, active.y, active.place.name + ' · ' + dates(active.place));
     else tooltip.hidden = true;
   }
   /* Animates the viewBox; reduced-motion users jump straight to the target. */
@@ -195,7 +199,7 @@
     if (active) active.el.classList.remove('is-active');
     active = marker;
     marker.el.classList.add('is-active');
-    showTooltip(marker.x, marker.y, marker.place.name + ' · ' + marker.place.date);
+    showTooltip(marker.x, marker.y, marker.place.name + ' · ' + dates(marker.place));
   }
   /* List entries locate their place on the map: zoom until it stands on its own, then highlight it. */
   function locate(id) {
@@ -216,7 +220,7 @@
     var place = byId.get(id); if (!place || !place.content.length) return;
     returnFocus = trigger; returnScroll = window.scrollY;
     var heading = text('h2', place.name); heading.tabIndex = -1;
-    var meta = text('p', place.date + ' · ' + (place.type === 'lived' ? '长居' : '到访'), 'fp-detail-meta');
+    var meta = text('p', dates(place) + ' · ' + (place.type === 'lived' ? '长居' : '到访'), 'fp-detail-meta');
     detailInner.replaceChildren(heading, meta);
     place.content.forEach(function (block) {
       if (block.type === 'text') detailInner.append(text('p', block.value, 'fp-detail-text'));

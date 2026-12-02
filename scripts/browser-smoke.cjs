@@ -34,18 +34,21 @@ const path = require('node:path');
     const map = page.locator('#fpSvgMap');
     const waitViewBox = expected => page.waitForFunction(v => document.getElementById('fpSvgMap').getAttribute('viewBox') === v, expected);
     const activeMarker = id => page.waitForFunction(id => { const m = document.querySelector('.fp-marker[data-id="' + id + '"]'); return m && m.classList.contains('is-active') && m.style.display !== 'none'; }, id);
-    assert.equal(await page.locator('.fp-place').count(), 31);
+    // 32 places; Tokyo (2026 and 2019) is listed under both years.
+    assert.equal(await page.locator('.fp-place').count(), 33);
+    assert.equal(await page.locator('.fp-place[data-id="tokyo"]').count(), 2);
     assert.equal(await map.getAttribute('viewBox'), '0 0 960 500');
     assert.ok(await page.locator('.fp-cluster').count() > 0, 'world view must merge nearby footprints into clusters');
     const pinWidth = () => page.locator('.fp-marker[data-id="sydney"] .fp-pin').evaluate(el => el.getBoundingClientRect().width);
     const worldPin = await pinWidth();
     // List entries locate their place on the map (beihai only separates from weizhou at maximum zoom).
-    for (const id of ['bangkok', 'beihai', 'sydney']) {
-      await page.locator('.fp-place[data-id="' + id + '"]').click();
+    for (const id of ['bangkok', 'beihai', 'sydney', 'tokyo']) {
+      await page.locator('.fp-place[data-id="' + id + '"]').first().click();
       await activeMarker(id);
       const marker = page.locator('.fp-marker[data-id="' + id + '"]');
       assert.equal(await marker.evaluate(el => el === document.activeElement), true, id + ' marker should take focus');
       assert.ok(await page.locator('#fpTooltip').isVisible());
+      if (id === 'tokyo') assert.equal(await page.locator('#fpTooltip').textContent(), '东京 · 2026、2019');
       assert.ok(await marker.evaluate(el => { const r = el.querySelector('.fp-pin').getBoundingClientRect(), m = document.getElementById('fpSvgMap').getBoundingClientRect(); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom; }), id + ' should be on screen after locating');
     }
     // Only places with the author's own writing open a detail view, from the list or from the marker.
@@ -118,6 +121,6 @@ const path = require('node:path');
       assert.deepEqual(report.noNoopener, [], route + ': target=_blank without noopener');
     }
     assert.deepEqual(errors, [], 'First-party production page errors');
-    console.log('Browser smoke passed: navigation, search, font persistence, pagination, 31 places, locate/clusters/details/images/focus, zoom, TOC and 9 visual variants.');
+    console.log('Browser smoke passed: navigation, search, font persistence, pagination, 32 places, locate/clusters/details/images/focus, zoom, TOC and 9 visual variants.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });
