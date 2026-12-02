@@ -7,35 +7,35 @@ layout: default
 
 <div class="qlog-home">
   {% if paginator.page == nil or paginator.page == 1 %}
-  <!-- ===== Hero: a night horizon with a slowly gliding sun ===== -->
+  <!-- ===== Hero: full-bleed footage behind the title; assets/js/qlog-hero.js picks day or dusk ===== -->
   <section class="qlog-hero" aria-labelledby="heroName">
-    <div class="qlog-sky" aria-hidden="true">
-      <div class="qlog-rim-glow"></div>
-      <div class="qlog-rim"></div>
-      <div class="qlog-orbit"><div class="qlog-sun"></div></div>
-      <div class="qlog-planet"></div>
+    <div class="qlog-hero-media" aria-hidden="true">
+      <video class="qlog-hero-video" muted loop playsinline preload="none" disablepictureinpicture
+        data-day="{{ '/assets/video/hero-day' | relative_url }}" data-dusk="{{ '/assets/video/hero-dusk' | relative_url }}"></video>
     </div>
+    <div class="qlog-hero-shade" aria-hidden="true"></div>
     <div class="qlog-hero-grain" aria-hidden="true"></div>
 
-    <div class="qlog-hero-head">
+    <div class="qlog-hero-content">
       <p class="hero-label">Data Science · XMUM</p>
-      <h1 class="hero-title" id="heroName"><span>Ruijie</span> <span>Qiu</span></h1>
+      <h1 class="hero-title" id="heroName">Ruijie <em>Qiu</em></h1>
+      <p class="hero-line"><em>靈臺方寸，未敢隨時俯仰。</em></p>
     </div>
 
     <nav class="qlog-index" aria-label="首页目录">
       <ol>
-        <li><a href="#intro"><span class="qlog-index-no">[1]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">介绍</span></a></li>
-        <li><a href="#recent"><span class="qlog-index-no">[2]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">最近文章</span></a></li>
-        <li><a href="{{ '/footprint/' | relative_url }}"><span class="qlog-index-no">[3]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">足迹</span></a></li>
-        <li><a href="{{ '/archives/' | relative_url }}"><span class="qlog-index-no">[4]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">归档</span></a></li>
-        <li><a href="{{ '/about/' | relative_url }}"><span class="qlog-index-no">[5]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">关于</span></a></li>
+        <li><a href="#intro"><span class="qlog-index-no">01</span>介绍</a></li>
+        <li><a href="#recent"><span class="qlog-index-no">02</span>最近文章</a></li>
+        <li><a href="{{ '/footprint/' | relative_url }}"><span class="qlog-index-no">03</span>足迹</a></li>
+        <li><a href="{{ '/archives/' | relative_url }}"><span class="qlog-index-no">04</span>归档</a></li>
+        <li><a href="{{ '/about/' | relative_url }}"><span class="qlog-index-no">05</span>关于</a></li>
       </ol>
     </nav>
   </section>
 
   <!-- ===== [1] Introduction ===== -->
   <section class="qlog-intro" id="intro" aria-labelledby="introTitle">
-    <p class="qlog-section-no">[1]</p>
+    <p class="qlog-section-no">01</p>
     <h2 class="qlog-section-title" id="introTitle">介绍</h2>
     <p class="intro-bio">Exploring the intersection of data, design, and storytelling. I believe in the power of clean code and clear thinking.</p>
     <blockquote class="intro-quote">
@@ -51,7 +51,7 @@ layout: default
 
   <!-- ===== [2] Recent Posts ===== -->
   <section class="qlog-posts" id="recent" aria-labelledby="recentTitle">
-    {% if paginator.page == nil or paginator.page == 1 %}<p class="qlog-section-no">[2]</p>{% endif %}
+    {% if paginator.page == nil or paginator.page == 1 %}<p class="qlog-section-no">02</p>{% endif %}
     <h2 class="posts-heading qlog-section-title" id="recentTitle">最近文章</h2>
 
     {% assign visible_posts = paginator.posts | default: site.posts %}
@@ -79,3 +79,5 @@ layout: default
   </nav>
   {% endif %}
 </div>
+
+<script defer src="{{ '/assets/js/qlog-hero.js' | relative_url }}"></script>
