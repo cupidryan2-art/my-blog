@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   var WORLD = { x: 0, y: 0, w: 960, h: 500 };
-  var ASIA = { x: 660, y: 145, w: 280, h: 145 };
+  var ASIA = { x: 214, y: 136, w: 348, h: 181 };
   function constrain(box) {
     var w = Math.max(100, Math.min(960, box.w));
     var h = Math.min(500, box.h * w / box.w);

@@ -18,6 +18,7 @@ layout: default
       <div class="fp-legend" aria-label="地图图例">
         <span><i class="fp-key fp-key-lived" aria-hidden="true"></i>长居</span>
         <span><i class="fp-key fp-key-visited" aria-hidden="true"></i>到访</span>
+        <span><i class="fp-key fp-key-country" aria-hidden="true"></i>到过的国家</span>
       </div>
     </div>
     <div class="fp-map-wrap" id="fpMapWrap">
@@ -33,7 +34,7 @@ layout: default
       <div class="fp-tooltip" id="fpTooltip" role="tooltip" hidden></div>
       <p class="fp-map-caption">拖动阅览 · 缩放寻迹</p>
     </div>
-    <p class="fp-map-note">相邻的足迹，可放大查看，也可在下方按年份寻访。</p>
+    <p class="fp-map-note">相近的足迹会合成一个数字，点开即可展开；也可在下方按年份寻访，点地名就在地图上找到它。</p>
   </div>
 
   <section id="fpDetail" class="fp-detail" aria-label="地点游记" hidden>
@@ -52,9 +53,9 @@ layout: default
         <div class="fp-year-row"><h3>{{ cur_year }}</h3><ul>
         {% assign prev_year = cur_year %}
       {% endif %}
-      <li><button type="button" class="fp-place" data-id="{{ fp.id | escape }}" aria-label="{{ fp.name | escape }}，{{ fp.date }}，{% if fp.type == 'lived' %}长居{% else %}到访{% endif %}">
-        <span>{{ fp.name }}</span>{% if fp.type == 'lived' %}<small>长居</small>{% endif %}<span class="fp-place-arrow" aria-hidden="true">↗</span>
-      </button></li>
+      <li><button type="button" class="fp-place" data-id="{{ fp.id | escape }}" aria-label="在地图上定位：{{ fp.name | escape }}，{{ fp.date }}，{% if fp.type == 'lived' %}长居{% else %}到访{% endif %}">
+        <span>{{ fp.name }}</span>{% if fp.type == 'lived' %}<small>长居</small>{% endif %}
+      </button>{% if fp.content and fp.content.size > 0 %}<button type="button" class="fp-read" data-id="{{ fp.id | escape }}" aria-label="阅读 {{ fp.name | escape }} 的游记">阅读</button>{% endif %}</li>
       {% if forloop.last %}</ul></div>{% endif %}
     {% endfor %}
   </section>
