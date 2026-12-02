@@ -7,30 +7,52 @@ layout: default
 
 <div class="qlog-home">
   {% if paginator.page == nil or paginator.page == 1 %}
-  <!-- ===== Hero: introduction over a slowly drifting colour field ===== -->
+  <!-- ===== Hero: a night horizon with a slowly gliding sun ===== -->
   <section class="qlog-hero" aria-labelledby="heroName">
-    <div class="qlog-hero-field" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-    <div class="qlog-hero-grain" aria-hidden="true"></div>
-    <div class="qlog-hero-inner">
-      <p class="hero-label">Data Science · XMUM</p>
-      <h1 class="hero-title" id="heroName">Ruijie <em>Qiu</em></h1>
-      <p class="hero-bio">Exploring the intersection of data, design, and storytelling. I believe in the power of clean code and clear thinking.</p>
-      <blockquote class="hero-quote">
-        <p><em>靈臺方寸，未敢隨時俯仰。</em></p>
-      </blockquote>
-      <p class="hero-meta">Xiamen University Malaysia · B.Sc. Data Science · Sepang, Malaysia</p>
-      <div class="hero-actions">
-        <a href="{{ '/archives/' | relative_url }}" class="btn-hero btn-primary-hero">Read</a>
-        <a href="{{ '/about/' | relative_url }}" class="btn-hero btn-outline-hero">About</a>
-      </div>
+    <div class="qlog-sky" aria-hidden="true">
+      <div class="qlog-rim-glow"></div>
+      <div class="qlog-rim"></div>
+      <div class="qlog-orbit"><div class="qlog-sun"></div></div>
+      <div class="qlog-planet"></div>
     </div>
-    <a class="hero-scroll" href="#recent">最近文章 ↓</a>
+    <div class="qlog-hero-grain" aria-hidden="true"></div>
+
+    <div class="qlog-hero-head">
+      <p class="hero-label">Data Science · XMUM</p>
+      <h1 class="hero-title" id="heroName"><span>Ruijie</span> <span>Qiu</span></h1>
+    </div>
+
+    <nav class="qlog-index" aria-label="首页目录">
+      <ol>
+        <li><a href="#intro"><span class="qlog-index-no">[1]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">介绍</span></a></li>
+        <li><a href="#recent"><span class="qlog-index-no">[2]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">最近文章</span></a></li>
+        <li><a href="{{ '/footprint/' | relative_url }}"><span class="qlog-index-no">[3]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">足迹</span></a></li>
+        <li><a href="{{ '/archives/' | relative_url }}"><span class="qlog-index-no">[4]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">归档</span></a></li>
+        <li><a href="{{ '/about/' | relative_url }}"><span class="qlog-index-no">[5]</span><span class="qlog-index-dots" aria-hidden="true"></span><span class="qlog-index-name">关于</span></a></li>
+      </ol>
+    </nav>
+  </section>
+
+  <!-- ===== [1] Introduction ===== -->
+  <section class="qlog-intro" id="intro" aria-labelledby="introTitle">
+    <p class="qlog-section-no">[1]</p>
+    <h2 class="qlog-section-title" id="introTitle">介绍</h2>
+    <p class="intro-bio">Exploring the intersection of data, design, and storytelling. I believe in the power of clean code and clear thinking.</p>
+    <blockquote class="intro-quote">
+      <p><em>靈臺方寸，未敢隨時俯仰。</em></p>
+    </blockquote>
+    <p class="intro-meta">Xiamen University Malaysia · B.Sc. Data Science · Sepang, Malaysia</p>
+    <div class="intro-actions">
+      <a href="{{ '/archives/' | relative_url }}" class="btn-hero btn-primary-hero">Read</a>
+      <a href="{{ '/about/' | relative_url }}" class="btn-hero btn-outline-hero">About</a>
+    </div>
   </section>
   {% endif %}
 
-  <!-- ===== Recent Posts ===== -->
-  <section class="qlog-posts" id="recent">
-    <h2 class="posts-heading">Recent Posts</h2>
+  <!-- ===== [2] Recent Posts ===== -->
+  <section class="qlog-posts" id="recent" aria-labelledby="recentTitle">
+    {% if paginator.page == nil or paginator.page == 1 %}<p class="qlog-section-no">[2]</p>{% endif %}
+    <h2 class="posts-heading qlog-section-title" id="recentTitle">最近文章</h2>
 
     {% assign visible_posts = paginator.posts | default: site.posts %}
     {% for post in visible_posts %}

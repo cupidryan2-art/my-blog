@@ -19,7 +19,16 @@ const path = require('node:path');
       return { height: bar.height, width: bar.width, rows: rows.size, search: !!document.getElementById('search').closest('#sidebar') };
     });
     assert.ok(nav.height < 90 && nav.width >= 1279 && nav.rows === 1 && nav.search, 'desktop top navigation: ' + JSON.stringify(nav));
-    assert.equal(await page.locator('.qlog-hero-field span').count(), 5, 'home hero colour fields');
+    // Home: the bar is clear over the night hero and the wordmark folds to "Q" once the page scrolls.
+    assert.equal(await page.locator('.qlog-index a').count(), 5, 'home index entries');
+    assert.ok(await page.evaluate(() => document.documentElement.classList.contains('qlog-over-hero')), 'bar should be clear over the hero');
+    assert.ok(await page.locator('#fsSlider').isHidden(), 'text-size control belongs to articles');
+    await page.mouse.wheel(0, 1600);
+    await page.waitForFunction(() => document.documentElement.classList.contains('qlog-scrolled') && !document.documentElement.classList.contains('qlog-over-hero'));
+    await page.waitForFunction(() => document.querySelector('#sidebar .qlog-mark-tail').getBoundingClientRect().width < 1);
+    assert.equal(await page.locator('#sidebar .site-title').getAttribute('aria-label'), 'Qlog');
+    // Article: the text-size control is in the bar and persists.
+    await page.goto(origin + '/posts/nujabes/');
     await page.locator('#fsSlider').waitFor({ state: 'visible' });
     await page.locator('#fsSlider').focus();
     await page.keyboard.press('ArrowRight');
@@ -27,6 +36,7 @@ const path = require('node:path');
     await page.reload();
     assert.equal(await page.locator('#fsSlider').inputValue(), '110');
     await page.locator('#fsSlider').focus(); await page.keyboard.press('ArrowLeft');
+    await page.getByRole('searchbox').click();
     await page.getByRole('searchbox').fill('nujabes');
     await page.locator('#search-results a[href$="/posts/nujabes/"]').waitFor();
     await page.goto(origin + '/');

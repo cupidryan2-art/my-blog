@@ -26,6 +26,32 @@
     place();
     if (wide.addEventListener) wide.addEventListener('change', place); else wide.addListener(place);
   }
+  /* Wordmark: split "Qlog" into "Q" + "log" so CSS can fold the tail away once the page scrolls. */
+  var root = document.documentElement;
+  var title = sidebar && sidebar.querySelector('.site-title');
+  if (title && !title.querySelector('.qlog-mark-tail')) {
+    var name = title.textContent.trim();
+    if (name.length > 1) {
+      title.setAttribute('aria-label', name);
+      var lead = document.createElement('span');
+      lead.className = 'qlog-mark-lead'; lead.textContent = name.charAt(0); lead.setAttribute('aria-hidden', 'true');
+      var tail = document.createElement('span');
+      tail.className = 'qlog-mark-tail'; tail.textContent = name.slice(1); tail.setAttribute('aria-hidden', 'true');
+      title.replaceChildren(lead, tail);
+    }
+  }
+  /* .qlog-scrolled folds the wordmark; .qlog-over-hero keeps the bar clear while it sits over the home hero. */
+  var hero = document.querySelector('.qlog-hero');
+  var ticking = false;
+  var update = function () {
+    ticking = false;
+    root.classList.toggle('qlog-scrolled', window.scrollY > 24);
+    if (hero && sidebar) root.classList.toggle('qlog-over-hero', hero.getBoundingClientRect().bottom > sidebar.getBoundingClientRect().height);
+  };
+  var request = function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  window.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', request);
+  update();
   if (!sizer || !slider) return;
   if (sidebar) sidebar.append(sizer);
   sizer.style.display = '';
