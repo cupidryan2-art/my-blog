@@ -31,37 +31,60 @@ const path = require('node:path');
     await page.getByRole('button', { name: 'Sidebar', exact: true }).click();
     await page.getByRole('link', { name: '足迹', exact: true }).click();
     await page.locator('#fpSvgMap').waitFor();
-    const originalCount = await page.locator('.fp-place').count();
-    assert.equal(originalCount, 30);
-    const spots = ['hangzhou', 'kuala-lumpur', 'siem-reap', 'bangkok'];
-    for (const id of spots) {
-      const button = page.locator('.fp-place[data-id="' + id + '"]');
-      await button.click();
+    const map = page.locator('#fpSvgMap');
+    const waitViewBox = expected => page.waitForFunction(v => document.getElementById('fpSvgMap').getAttribute('viewBox') === v, expected);
+    const activeMarker = id => page.waitForFunction(id => { const m = document.querySelector('.fp-marker[data-id="' + id + '"]'); return m && m.classList.contains('is-active') && m.style.display !== 'none'; }, id);
+    assert.equal(await page.locator('.fp-place').count(), 31);
+    assert.equal(await map.getAttribute('viewBox'), '0 0 960 500');
+    assert.ok(await page.locator('.fp-cluster').count() > 0, 'world view must merge nearby footprints into clusters');
+    const pinWidth = () => page.locator('.fp-marker[data-id="sydney"] .fp-pin').evaluate(el => el.getBoundingClientRect().width);
+    const worldPin = await pinWidth();
+    // List entries locate their place on the map (beihai only separates from weizhou at maximum zoom).
+    for (const id of ['bangkok', 'beihai', 'sydney']) {
+      await page.locator('.fp-place[data-id="' + id + '"]').click();
+      await activeMarker(id);
+      const marker = page.locator('.fp-marker[data-id="' + id + '"]');
+      assert.equal(await marker.evaluate(el => el === document.activeElement), true, id + ' marker should take focus');
+      assert.ok(await page.locator('#fpTooltip').isVisible());
+      assert.ok(await marker.evaluate(el => { const r = el.querySelector('.fp-pin').getBoundingClientRect(), m = document.getElementById('fpSvgMap').getBoundingClientRect(); return r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom; }), id + ' should be on screen after locating');
+    }
+    // Only places with the author's own writing open a detail view, from the list or from the marker.
+    assert.equal(await page.locator('.fp-read').count(), 2);
+    for (const id of ['hangzhou', 'siem-reap']) {
+      const read = page.locator('.fp-read[data-id="' + id + '"]');
+      await read.click();
       assert.ok(await page.locator('#fpDetail').isVisible());
       if (id === 'siem-reap') {
         await page.locator('#fpDetail img').scrollIntoViewIfNeeded();
         await page.waitForFunction(() => { const img = document.querySelector('#fpDetail img'); return img.complete && img.naturalWidth > 0; });
       }
       await page.getByRole('button', { name: '← 返回地图与年记' }).click();
-      assert.equal(await button.evaluate(el => el === document.activeElement), true);
-      const marker = page.locator('.fp-marker[data-id="' + id + '"]');
-      await marker.focus(); await page.keyboard.press('Enter');
-      assert.ok(await page.locator('#fpDetail').isVisible());
-      await page.getByRole('button', { name: '← 返回地图与年记' }).click();
-      assert.equal(await marker.evaluate(el => el === document.activeElement), true);
+      assert.equal(await read.evaluate(el => el === document.activeElement), true);
     }
+    await page.locator('.fp-place[data-id="hangzhou"]').click();
+    await activeMarker('hangzhou');
+    await page.keyboard.press('Enter');
+    assert.ok(await page.locator('#fpDetail').isVisible());
+    await page.getByRole('button', { name: '← 返回地图与年记' }).click();
+    assert.equal(await page.locator('.fp-marker[data-id="hangzhou"]').evaluate(el => el === document.activeElement), true);
+    // Clusters expand by zooming in; zoom stays within its bounds; markers keep their on-screen size.
     await page.getByRole('button', { name: '世界全图', exact: true }).click();
-    assert.equal(await page.locator('#fpSvgMap').getAttribute('viewBox'), '0 0 960 500');
+    await waitViewBox('0 0 960 500');
     assert.ok(await page.getByRole('button', { name: '缩小地图', exact: true }).isDisabled());
+    await page.locator('.fp-cluster').first().click();
+    await page.waitForFunction(() => Number(document.getElementById('fpSvgMap').getAttribute('viewBox').split(' ')[2]) < 960);
     await page.getByRole('button', { name: '聚焦亚洲', exact: true }).click();
+    await waitViewBox(await page.evaluate(() => { const a = window.QlogMapGeometry.ASIA; return [a.x, a.y, a.w, a.h].join(' '); }));
     for (let i = 0; i < 12; i++) {
       const zoom = page.getByRole('button', { name: '放大地图', exact: true });
       if (await zoom.isDisabled()) break;
       await zoom.click();
     }
-    assert.equal(Number((await page.locator('#fpSvgMap').getAttribute('viewBox')).split(' ')[2]), 100);
+    assert.equal(Number((await map.getAttribute('viewBox')).split(' ')[2]), 100);
+    assert.equal(await page.locator('.fp-cluster').count(), 0, 'no clusters at maximum zoom');
+    assert.ok(Math.abs(await pinWidth() - worldPin) < 0.6, 'marker size must not change with zoom');
     await page.getByRole('button', { name: '重置地图', exact: true }).click();
-    assert.equal(await page.locator('#fpSvgMap').getAttribute('viewBox'), '660 145 280 145');
+    assert.equal(await map.getAttribute('viewBox'), '0 0 960 500');
     for (const width of [375, 768, 1280]) {
       await page.setViewportSize({ width, height: 900 });
       for (const mode of ['light', 'dark', 'auto']) {
@@ -95,6 +118,6 @@ const path = require('node:path');
       assert.deepEqual(report.noNoopener, [], route + ': target=_blank without noopener');
     }
     assert.deepEqual(errors, [], 'First-party production page errors');
-    console.log('Browser smoke passed: navigation, search, font persistence, pagination, 30 places, details/images/focus, zoom, TOC and 9 visual variants.');
+    console.log('Browser smoke passed: navigation, search, font persistence, pagination, 31 places, locate/clusters/details/images/focus, zoom, TOC and 9 visual variants.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

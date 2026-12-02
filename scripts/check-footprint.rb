@@ -7,11 +7,12 @@ abort 'Footprint must be a nonempty array' unless rows.is_a?(Array) && !rows.emp
 ids = Set.new
 rows.each do |row|
   abort 'Invalid or duplicate place ID' unless row.is_a?(Hash) && row['id'].is_a?(String) && row['id'].match?(/\A[a-z0-9-]+\z/) && ids.add?(row['id'])
-  %w[name description].each { |key| abort "#{row['id']}: missing #{key}" unless row[key].is_a?(String) && !row[key].empty? }
+  abort "#{row['id']}: missing name" unless row['name'].is_a?(String) && !row['name'].empty?
+  abort "#{row['id']}: empty description" if row.key?('description') && !(row['description'].is_a?(String) && !row['description'].empty?)
   abort "#{row['id']}: invalid date/type" unless row['date'].is_a?(String) && row['date'].match?(/\A\d{4}-(0[1-9]|1[0-2])\z/) && %w[lived visited].include?(row['type'])
   abort "#{row['id']}: invalid coordinates" unless row['lat'].is_a?(Numeric) && (-90..90).cover?(row['lat']) && row['lng'].is_a?(Numeric) && (-180..180).cover?(row['lng'])
-  abort "#{row['id']}: content must be array" unless row['content'].is_a?(Array)
-  row['content'].each do |block|
+  abort "#{row['id']}: content must be array" if row.key?('content') && !row['content'].is_a?(Array)
+  (row['content'] || []).each do |block|
     abort 'Invalid content block' unless block.is_a?(Hash)
     case block['type']
     when 'text' then abort 'Invalid text' unless block['value'].is_a?(String)

@@ -9,16 +9,29 @@
 .fp-key { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
 .fp-key-lived { background: var(--fp-lived); outline: 1px solid var(--fp-lived); outline-offset: 2px; }
 .fp-key-visited { background: var(--fp-visited); }
+.fp-key-country { width: 14px; height: 9px; border-radius: 2px; background: var(--fp-land-visited); }
 .fp-map-wrap { position: relative; border: 1px solid var(--border); border-radius: 3px; background: var(--fp-paper); overflow: hidden; }
-#fpSvgMap { display: block; width: 100%; height: 440px; cursor: grab; touch-action: none; user-select: none; }
+#fpSvgMap { display: block; width: 100%; height: auto; aspect-ratio: 960 / 500; min-height: 260px; max-height: 72vh; cursor: grab; touch-action: none; user-select: none; }
 #fpSvgMap:active { cursor: grabbing; }
-#fpSvgMap #countries { fill: var(--fp-land); stroke: var(--fp-coast); stroke-width: .45; }
-#fpSvgMap .fp-pin { transform-box: fill-box; transform-origin: center; transform: scale(.6); fill: var(--fp-visited); stroke: var(--fp-paper); stroke-width: 1.3; }
-#fpSvgMap .fp-pin[data-type="lived"] { fill: var(--fp-lived); stroke-width: 2; }
+#fpSvgMap .fp-land { fill: var(--fp-land); }
+#fpSvgMap .fp-land-visited { fill: var(--fp-land-visited); }
+#fpSvgMap .fp-borders { fill: none; stroke: var(--fp-coast); stroke-width: .7; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* Marker groups are counter-scaled in JS, so these widths are on-screen pixels at every zoom level. */
+#fpSvgMap .fp-pin { fill: var(--fp-visited); stroke: var(--fp-paper); stroke-width: 1.6; }
+#fpSvgMap .fp-pin[data-type="lived"] { fill: var(--fp-lived); }
 .fp-marker { cursor: pointer; outline: none; }
-.fp-marker:focus-visible .fp-pin, .fp-marker:hover .fp-pin { stroke: var(--text-1); stroke-width: 2; }
-.fp-marker-halo { transform-box: fill-box; transform-origin: center; transform: scale(.6); fill: none; stroke: var(--fp-lived); stroke-width: .8; pointer-events: none; }
+.fp-marker:focus-visible .fp-pin, .fp-marker:hover .fp-pin, .fp-marker.is-active .fp-pin { stroke: var(--text-1); stroke-width: 2; }
+.fp-marker-halo { fill: none; stroke: var(--fp-lived); stroke-width: 1.2; pointer-events: none; }
 .fp-hit { fill: transparent; stroke: none; pointer-events: all; }
+.fp-pulse { fill: none; stroke: var(--fp-lived); stroke-width: 1.6; opacity: 0; pointer-events: none; transform-box: fill-box; transform-origin: center; }
+.fp-marker.is-active .fp-pulse { animation: fp-pulse 1.4s ease-out 3; }
+@keyframes fp-pulse { from { opacity: .9; transform: scale(.45); } to { opacity: 0; transform: scale(1.5); } }
+.fp-cluster { cursor: pointer; outline: none; }
+.fp-cluster circle { fill: var(--fp-paper); stroke: var(--fp-visited); stroke-width: 1.5; }
+.fp-cluster.fp-cluster-lived circle { stroke: var(--fp-lived); }
+.fp-cluster text { fill: var(--text-1); font: 600 11px var(--ff-sans); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.fp-cluster:hover circle, .fp-cluster:focus-visible circle { stroke: var(--text-1); stroke-width: 2; }
+@media (prefers-reduced-motion: reduce) { .fp-marker.is-active .fp-pulse { animation: none; opacity: .7; transform: none; } }
 .fp-controls { position: absolute; top: .8rem; right: .8rem; display: flex; flex-direction: column; background: var(--fp-paper); border: 1px solid var(--border); padding: 3px; gap: 2px; border-radius: 3px; }
 .fp-controls button { width: 38px; height: 38px; border: 0; border-radius: 2px; background: transparent; color: var(--text-1); font: 1rem var(--ff-serif-cjk); cursor: pointer; }
 .fp-controls button:hover { background: var(--bg-hover); }
@@ -34,15 +47,16 @@
 .fp-year-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 1.5rem; padding: 1.25rem 0; border-bottom: 1px solid var(--border); }
 .fp-year-row h3 { font-size: 1rem; color: var(--text-2); margin: .45rem 0; font-weight: 400; }
 .fp-year-row ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .2rem 1.5rem; list-style: none; margin: 0; padding: 0; }
-.fp-place { display: flex; align-items: baseline; width: 100%; min-height: 44px; padding: .45rem 0; border: 0; background: transparent; text-align: left; color: var(--text-1); font: 1rem var(--ff-serif-cjk); cursor: pointer; gap: .4rem; }
+.fp-year-row li { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.fp-place { display: flex; align-items: baseline; flex: 1; min-width: 0; min-height: 44px; padding: .45rem 0; border: 0; background: transparent; text-align: left; color: var(--text-1); font: 1rem var(--ff-serif-cjk); cursor: pointer; gap: .4rem; }
 .fp-place small { color: var(--fp-lived); font-size: .65rem; white-space: nowrap; }
-.fp-place-arrow { margin-left: auto; color: var(--text-2); font-size: .8rem; }
+.fp-read { flex: none; min-height: 44px; padding: 0 .3rem; border: 0; background: transparent; color: var(--fp-lived); font: .78rem var(--ff-serif-cjk); letter-spacing: .08em; cursor: pointer; }
+.fp-read:hover { text-decoration: underline; text-underline-offset: 4px; }
 .fp-place:hover span:first-child { text-decoration: underline; text-underline-offset: 5px; }
 .fp-detail { max-width: 660px; padding: .5rem 0 2rem; }
 .fp-back { background: none; border: none; color: var(--text-2); font: .85rem var(--ff-serif-cjk); padding: .6rem 0; margin-bottom: 2rem; cursor: pointer; }
 .fp-detail h2 { font-size: 2rem; font-weight: 500; letter-spacing: .03em; margin: 0 0 1rem; }
-.fp-detail-meta { color: var(--text-2); font-size: .85rem; margin: 0 0 1.5rem; }
-.fp-detail-description { color: var(--text-2); padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); line-height: 1.9; }
+.fp-detail-meta { color: var(--text-2); font-size: .85rem; margin: 0 0 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
 .fp-detail-text { font-family: var(--ff-serif-cjk); font-size: 1.08rem; line-height: 2; white-space: pre-line; margin: 1.7rem 0; }
 .fp-detail figure { margin: 2rem 0; }
 .fp-detail img { display: block; max-width: 100%; height: auto; border-radius: 3px; }
@@ -53,6 +67,5 @@
   .fp-heading h1 { font-size: 2.2rem; }
   .fp-year-row { grid-template-columns: 42px minmax(0, 1fr); gap: .9rem; }
   .fp-year-row ul { grid-template-columns: minmax(0, 1fr); }
-  #fpSvgMap { height: 330px; }
   .fp-controls { top: .5rem; right: .5rem; }
 }
