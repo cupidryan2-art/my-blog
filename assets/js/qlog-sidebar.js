@@ -40,13 +40,16 @@
       title.replaceChildren(lead, tail);
     }
   }
-  /* .qlog-scrolled folds the wordmark; .qlog-over-hero keeps the bar clear while it sits over the home hero. */
+  /* .qlog-scrolled folds the wordmark; .qlog-over-hero keeps the bar clear over the home hero, but only
+     at the top of the page: once it scrolls, the hero's title would pass under a clear bar and show
+     through the links, so the bar frosts and covers it. */
   var hero = document.querySelector('.qlog-hero');
   var ticking = false;
   var update = function () {
     ticking = false;
-    root.classList.toggle('qlog-scrolled', window.scrollY > 24);
-    if (hero && sidebar) root.classList.toggle('qlog-over-hero', hero.getBoundingClientRect().bottom > sidebar.getBoundingClientRect().height);
+    var scrolled = window.scrollY > 24;
+    root.classList.toggle('qlog-scrolled', scrolled);
+    if (hero && sidebar) root.classList.toggle('qlog-over-hero', !scrolled && hero.getBoundingClientRect().bottom > sidebar.getBoundingClientRect().height);
   };
   var request = function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
   window.addEventListener('scroll', request, { passive: true });

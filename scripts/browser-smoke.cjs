@@ -23,6 +23,12 @@ const path = require('node:path');
     assert.equal(await page.locator('.qlog-index a').count(), 5, 'home index entries');
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('qlog-over-hero')), 'bar should be clear over the hero');
     assert.ok(await page.locator('#fsSlider').isHidden(), 'text-size control belongs to articles');
+    // A short scroll, with the hero still under the bar: the bar must frost so the title cannot show through it.
+    await page.mouse.wheel(0, 240);
+    await page.waitForFunction(() => window.scrollY > 24 && !document.documentElement.classList.contains('qlog-over-hero'));
+    await page.waitForTimeout(500);
+    const bar = await page.evaluate(() => getComputedStyle(document.getElementById('sidebar')).backgroundColor);
+    assert.ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(bar), 'bar should be opaque once the page scrolls over the hero: ' + bar);
     await page.mouse.wheel(0, 1600);
     await page.waitForFunction(() => document.documentElement.classList.contains('qlog-scrolled') && !document.documentElement.classList.contains('qlog-over-hero'));
     await page.waitForFunction(() => document.querySelector('#sidebar .qlog-mark-tail').getBoundingClientRect().width < 1);

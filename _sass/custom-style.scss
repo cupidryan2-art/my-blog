@@ -1947,7 +1947,8 @@ a[class*="tag"],
     &:focus-within { width: 13rem; }
   }
 
-  /* Over the home hero the bar is clear, in the page's own type colour; it frosts once you scroll past. */
+  /* At the top of the home page the bar is clear over the hero; it frosts as soon as the page scrolls,
+     so the hero's title never shows through the links (assets/js/qlog-sidebar.js). */
   html.qlog-over-hero #sidebar {
     background: transparent !important;
     border-bottom-color: transparent !important;
