@@ -78,10 +78,11 @@ step snapshot snapshot || summary
 cd "$QLOG_SOURCE_DIR"
 
 # 2. Dependencies and data
-ALL_AFTER_BUNDLE=(footprint-data map-geometry build-pages check-site-pages htmlproofer-pages build-vercel check-site-vercel htmlproofer-vercel browser-smoke)
+ALL_AFTER_BUNDLE=(footprint-data map-geometry cf-video-ranges build-pages check-site-pages htmlproofer-pages build-vercel check-site-vercel htmlproofer-vercel browser-smoke)
 step bundle-check bundle check || { REASON="bundle check failed (run bundle install with the locked Gemfile.lock)"; skip_rest "${ALL_AFTER_BUNDLE[@]}"; summary; }
 step footprint-data bundle exec ruby scripts/check-footprint.rb
 step map-geometry node scripts/check-map.cjs
+step cf-video-ranges node scripts/check-cf-worker.cjs   # Cloudflare worker: 206 responses for Safari video
 
 # 3. GitHub Pages build (baseurl /my-blog)
 PAGES="$QLOG_VERIFY_DIR/pages"; PAGES_OK=0
