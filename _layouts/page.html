@@ -8,7 +8,9 @@ layout: default
 <section class="qlog-page">
   <header class="page-header-editorial">
     <p class="page-label">QLOG</p>
-    <h1 class="page-title-editorial">{{ page.title }}</h1>
+    {%- comment -%} A tab page (About) shows its Chinese name from the locale, like Chirpy's own title; the English name is its title. {%- endcomment -%}
+    {% assign tab_key = page.title | downcase %}{% assign tab_zh = site.data.locales[site.lang].tabs[tab_key] %}
+    <h1 class="page-title-editorial"{% if tab_zh %} data-en="{{ page.title | escape }}"{% endif %}>{{ tab_zh | default: page.title }}</h1>
   </header>
   <hr class="page-divider">
   <div class="page-body">

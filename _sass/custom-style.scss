@@ -2258,3 +2258,48 @@ html.qlog-lens-handoff #sidebar ul li.nav-item.active a.nav-link,
     .icon-border { display: none; }
   }
 }
+
+/* ==============================
+   LANGUAGE (中 / EN)
+   assets/js/qlog-lang.js swaps labels and headings; the toggle sits with GitHub and X in the icon
+   platter. An English reader's page stays hidden until the swap (metadata-hook.html, 1.5 s cap).
+   ============================== */
+html.qlog-lang-pending body { visibility: hidden; }
+
+#sidebar .sidebar-social .qlog-lang-toggle {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--ff-ui);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+html.qlog-en #sidebar .sidebar-social .qlog-lang-toggle { font-family: var(--ff-sans); font-size: 0.88rem; font-weight: 500; }
+
+/* Headings spaced out for Chinese read as loose letters in English. */
+html.qlog-en .fp-heading :is(h1, .fp-intro) { letter-spacing: 0.005em; }
+html.qlog-en .fp-heading .fp-eyebrow { letter-spacing: 0.14em; text-transform: uppercase; }
+
+/* ==============================
+   POST FOOTER: tags on the left, share buttons on the right of the same line
+   (on narrow screens the buttons wrap under the tags).
+   ============================== */
+.qlog-post .post-footer-editorial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+
+  .share-bar {
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+}
+
+@media (max-width: 849px) {
+  .qlog-post .post-footer-editorial .share-bar { margin-left: 0; }
+}

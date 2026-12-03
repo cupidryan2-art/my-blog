@@ -8,17 +8,17 @@ layout: default
 
 <section class="fp-page" aria-label="足迹游记">
   <header class="fp-heading">
-    <p class="fp-eyebrow">行 · 记</p>
-    <h1>足迹</h1>
-    <p class="fp-intro">山川一程，留几行字。</p>
+    <p class="fp-eyebrow" data-en="Travels">行 · 记</p>
+    <h1 data-en="Footprints">足迹</h1>
+    <p class="fp-intro" data-en="A few lines from the road.">山川一程，留几行字。</p>
   </header>
   <div id="fpMapView">
     <div class="fp-map-meta">
-      <span>{{ site.data.footprint | size }} 处足迹</span>
+      <span data-en="{{ site.data.footprint | size }} places">{{ site.data.footprint | size }} 处足迹</span>
       <div class="fp-legend" aria-label="地图图例">
-        <span><i class="fp-key fp-key-lived" aria-hidden="true"></i>长居</span>
-        <span><i class="fp-key fp-key-visited" aria-hidden="true"></i>到访</span>
-        <span><i class="fp-key fp-key-country" aria-hidden="true"></i>到过的国家</span>
+        <span><i class="fp-key fp-key-lived" aria-hidden="true"></i><span data-en="Lived">长居</span></span>
+        <span><i class="fp-key fp-key-visited" aria-hidden="true"></i><span data-en="Visited">到访</span></span>
+        <span><i class="fp-key fp-key-country" aria-hidden="true"></i><span data-en="Countries visited">到过的国家</span></span>
       </div>
     </div>
     <div class="fp-map-wrap" id="fpMapWrap">
@@ -27,23 +27,23 @@ layout: default
         <button type="button" id="fpZoomIn" aria-label="放大地图">＋</button>
         <button type="button" id="fpZoomOut" aria-label="缩小地图">−</button>
         <span class="fp-control-rule" aria-hidden="true"></span>
-        <button type="button" id="fpViewAsia" aria-label="聚焦亚洲">亚</button>
-        <button type="button" id="fpViewWorld" aria-label="世界全图">全</button>
+        <button type="button" id="fpViewAsia" aria-label="聚焦亚洲" data-en="As">亚</button>
+        <button type="button" id="fpViewWorld" aria-label="世界全图" data-en="W">全</button>
         <button type="button" id="fpReset" aria-label="重置地图">↺</button>
       </div>
       <div class="fp-tooltip" id="fpTooltip" role="tooltip" hidden></div>
-      <p class="fp-map-caption">拖动阅览 · 缩放寻迹</p>
+      <p class="fp-map-caption" data-en="Drag to look around · zoom to find">拖动阅览 · 缩放寻迹</p>
     </div>
-    <p class="fp-map-note">相近的足迹会合成一个数字，点开即可展开；也可在下方按年份寻访，点地名就在地图上找到它。</p>
+    <p class="fp-map-note" data-en="Nearby places merge into a number; open it to spread them out. Or browse by year below: tap a name to find it on the map.">相近的足迹会合成一个数字，点开即可展开；也可在下方按年份寻访，点地名就在地图上找到它。</p>
   </div>
 
   <section id="fpDetail" class="fp-detail" aria-label="地点游记" hidden>
-    <button type="button" id="fpBack" class="fp-back">← 返回地图与年记</button>
+    <button type="button" id="fpBack" class="fp-back" data-en="← Back to the map">← 返回地图与年记</button>
     <div id="fpDetailInner"></div>
   </section>
 
   <section class="fp-places" id="fpPlaces" aria-labelledby="fpPlacesTitle">
-    <div class="fp-section-heading"><h2 id="fpPlacesTitle">行过之处</h2><span>按年拾记</span></div>
+    <div class="fp-section-heading"><h2 id="fpPlacesTitle" data-en="Places">行过之处</h2><span data-en="By year">按年拾记</span></div>
     {%- comment -%} One entry per visit ("date|id"), so a place visited in several years is listed under each. {%- endcomment -%}
     {% assign fp_entries = '' | split: '' %}
     {% for fp in site.data.footprint %}
@@ -66,9 +66,9 @@ layout: default
         <div class="fp-year-row"><h3>{{ cur_year }}</h3><ul>
         {% assign prev_year = cur_year %}
       {% endif %}
-      <li><button type="button" class="fp-place" data-id="{{ fp.id | escape }}" aria-label="在地图上定位：{{ fp.name | escape }}，{{ entry_date }}，{% if fp.type == 'lived' %}长居{% else %}到访{% endif %}">
-        <span>{{ fp.name }}</span>{% if fp.type == 'lived' %}<small>长居</small>{% endif %}
-      </button>{% if fp.content and fp.content.size > 0 %}<button type="button" class="fp-read" data-id="{{ fp.id | escape }}" aria-label="阅读 {{ fp.name | escape }} 的游记">阅读</button>{% endif %}</li>
+      <li><button type="button" class="fp-place" data-id="{{ fp.id | escape }}" aria-label="在地图上定位：{{ fp.name | escape }}，{{ entry_date }}，{% if fp.type == 'lived' %}长居{% else %}到访{% endif %}" data-en-aria-label="Show on the map: {{ fp.name | escape }}, {{ entry_date }}, {% if fp.type == 'lived' %}lived{% else %}visited{% endif %}">
+        <span>{{ fp.name }}</span>{% if fp.type == 'lived' %}<small data-en="Lived">长居</small>{% endif %}
+      </button>{% if fp.content and fp.content.size > 0 %}<button type="button" class="fp-read" data-id="{{ fp.id | escape }}" aria-label="阅读 {{ fp.name | escape }} 的游记" data-en-aria-label="Read the note on {{ fp.name | escape }}" data-en="Read">阅读</button>{% endif %}</li>
       {% if forloop.last %}</ul></div>{% endif %}
     {% endfor %}
   </section>

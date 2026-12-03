@@ -95,6 +95,13 @@
   lng: 126.4983
   type: visited
 
+- id: taipei
+  name: 台北
+  date: "2026-05"
+  lat: 25.0330
+  lng: 121.5654
+  type: visited
+
 # 中国 · 华北
 - id: beijing
   name: 北京

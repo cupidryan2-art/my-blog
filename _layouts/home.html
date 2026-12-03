@@ -24,11 +24,11 @@ layout: default
 
     <nav class="qlog-index" aria-label="首页目录">
       <ol>
-        <li><a href="#intro"><span class="qlog-index-no">01</span>介绍</a></li>
-        <li><a href="#recent"><span class="qlog-index-no">02</span>最近文章</a></li>
-        <li><a href="#places"><span class="qlog-index-no">03</span>足迹</a></li>
-        <li><a href="#years"><span class="qlog-index-no">04</span>归档</a></li>
-        <li><a href="#about-me"><span class="qlog-index-no">05</span>关于</a></li>
+        <li><a href="#intro"><span class="qlog-index-no">01</span><span data-en="Intro">介绍</span></a></li>
+        <li><a href="#recent"><span class="qlog-index-no">02</span><span data-en="Recent">最近文章</span></a></li>
+        <li><a href="#places"><span class="qlog-index-no">03</span><span data-en="Footprints">足迹</span></a></li>
+        <li><a href="#years"><span class="qlog-index-no">04</span><span data-en="Archives">归档</span></a></li>
+        <li><a href="#about-me"><span class="qlog-index-no">05</span><span data-en="About">关于</span></a></li>
       </ol>
     </nav>
   </section>
@@ -36,15 +36,15 @@ layout: default
   <!-- ===== [1] Introduction ===== -->
   <section class="qlog-intro" id="intro" aria-labelledby="introTitle">
     <p class="qlog-section-no">01</p>
-    <h2 class="qlog-section-title" id="introTitle">介绍</h2>
+    <h2 class="qlog-section-title" id="introTitle" data-en="Intro">介绍</h2>
     <p class="intro-bio">Exploring the intersection of data, design, and storytelling. I believe in the power of clean code and clear thinking.</p>
     <blockquote class="intro-quote">
       <p><em>靈臺方寸，未敢隨時俯仰。</em></p>
     </blockquote>
     <p class="intro-meta">Xiamen University Malaysia · B.Sc. Data Science · Sepang, Malaysia</p>
     <div class="intro-actions">
-      <a href="{{ '/archives/' | relative_url }}" class="btn-hero btn-primary-hero">Read</a>
-      <a href="{{ '/about/' | relative_url }}" class="btn-hero btn-outline-hero">About</a>
+      <a href="{{ '/archives/' | relative_url }}" class="btn-hero btn-primary-hero" data-en="Read">阅读</a>
+      <a href="{{ '/about/' | relative_url }}" class="btn-hero btn-outline-hero" data-en="About">关于</a>
     </div>
   </section>
   {% endif %}
@@ -52,7 +52,7 @@ layout: default
   <!-- ===== [2] Recent Posts ===== -->
   <section class="qlog-posts" id="recent" aria-labelledby="recentTitle">
     {% if paginator.page == nil or paginator.page == 1 %}<p class="qlog-section-no">02</p>{% endif %}
-    <h2 class="posts-heading qlog-section-title" id="recentTitle">最近文章</h2>
+    <h2 class="posts-heading qlog-section-title" id="recentTitle" data-en="Recent Posts">最近文章</h2>
 
     {% assign visible_posts = paginator.posts | default: site.posts %}
     {% for post in visible_posts %}
@@ -73,9 +73,9 @@ layout: default
 
   {% if paginator.total_pages > 1 %}
   <nav class="qlog-pagination" aria-label="文章分页">
-    {% if paginator.previous_page %}<a rel="prev" href="{{ paginator.previous_page_path | relative_url }}">← 上一页</a>{% endif %}
-    <span>第 {{ paginator.page }} / {{ paginator.total_pages }} 页</span>
-    {% if paginator.next_page %}<a rel="next" href="{{ paginator.next_page_path | relative_url }}">下一页 →</a>{% endif %}
+    {% if paginator.previous_page %}<a rel="prev" href="{{ paginator.previous_page_path | relative_url }}" data-en="← Previous">← 上一页</a>{% endif %}
+    <span data-en="Page {{ paginator.page }} of {{ paginator.total_pages }}">第 {{ paginator.page }} / {{ paginator.total_pages }} 页</span>
+    {% if paginator.next_page %}<a rel="next" href="{{ paginator.next_page_path | relative_url }}" data-en="Next →">下一页 →</a>{% endif %}
   </nav>
   {% endif %}
 
@@ -85,42 +85,42 @@ layout: default
   {% assign lived = site.data.footprint | where: "type", "lived" %}
   <section class="qlog-section qlog-places" id="places" aria-labelledby="placesTitle">
     <p class="qlog-section-no">03</p>
-    <h2 class="qlog-section-title" id="placesTitle">足迹</h2>
-    <p class="qlog-section-lede">{{ places | size }} 个地方，其中 {{ lived | size }} 处长居。</p>
+    <h2 class="qlog-section-title" id="placesTitle" data-en="Footprints">足迹</h2>
+    <p class="qlog-section-lede" data-en="{{ places | size }} places, {{ lived | size }} of them home.">{{ places | size }} 个地方，其中 {{ lived | size }} 处长居。</p>
     <ul class="qlog-place-list">
       {% for place in places limit: 12 %}
       <li><span class="qlog-place-name">{{ place.name }}</span> <time>{{ place.date }}</time></li>
       {% endfor %}
     </ul>
-    <a class="qlog-more" href="{{ '/footprint/' | relative_url }}">打开足迹地图 →</a>
+    <a class="qlog-more" href="{{ '/footprint/' | relative_url }}" data-en="Open the map →">打开足迹地图 →</a>
   </section>
 
   {% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
   <section class="qlog-section qlog-years" id="years" aria-labelledby="yearsTitle">
     <p class="qlog-section-no">04</p>
-    <h2 class="qlog-section-title" id="yearsTitle">归档</h2>
+    <h2 class="qlog-section-title" id="yearsTitle" data-en="Archives">归档</h2>
     <ol class="qlog-year-list">
       {% for year in years %}
-      <li><span class="qlog-year">{{ year.name }}</span><span class="qlog-year-count">{{ year.size }} 篇</span></li>
+      <li><span class="qlog-year">{{ year.name }}</span><span class="qlog-year-count" data-en="{{ year.size }} {% if year.size == 1 %}post{% else %}posts{% endif %}">{{ year.size }} 篇</span></li>
       {% endfor %}
     </ol>
-    <a class="qlog-more" href="{{ '/archives/' | relative_url }}">全部归档 →</a>
+    <a class="qlog-more" href="{{ '/archives/' | relative_url }}" data-en="All archives →">全部归档 →</a>
   </section>
 
   <section class="qlog-section qlog-about" id="about-me" aria-labelledby="aboutTitle">
     <p class="qlog-section-no">05</p>
-    <h2 class="qlog-section-title" id="aboutTitle">关于</h2>
+    <h2 class="qlog-section-title" id="aboutTitle" data-en="About">关于</h2>
     <dl class="qlog-about-list">
-      <dt>就读</dt><dd>Xiamen University Malaysia · B.Sc. Data Science</dd>
-      <dt>兴趣</dt><dd>AI</dd>
-      <dt>本站</dt><dd>自娱自乐的网站。</dd>
-      <dt>联系</dt>
+      <dt data-en="Study">就读</dt><dd>Xiamen University Malaysia · B.Sc. Data Science</dd>
+      <dt data-en="Interests">兴趣</dt><dd>AI</dd>
+      <dt data-en="This site">本站</dt><dd>自娱自乐的网站。</dd>
+      <dt data-en="Contact">联系</dt>
       <dd>
         <a href="https://github.com/cupidryan2-art" target="_blank" rel="noopener noreferrer" aria-label="GitHub（在新窗口打开）">GitHub ↗</a>
         <a href="https://x.com/cupid1107" target="_blank" rel="noopener noreferrer" aria-label="X（在新窗口打开）">X ↗</a>
       </dd>
     </dl>
-    <a class="qlog-more" href="{{ '/about/' | relative_url }}">完整介绍 →</a>
+    <a class="qlog-more" href="{{ '/about/' | relative_url }}" data-en="More about me →">完整介绍 →</a>
   </section>
   {% endif %}
 </div>

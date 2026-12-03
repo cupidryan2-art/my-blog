@@ -25,6 +25,16 @@ const path = require('node:path');
     const targets = await page.locator('.qlog-index a').evaluateAll(as => as.map(a => { const h = a.getAttribute('href'); return h.startsWith('#') && !!document.getElementById(h.slice(1)) ? '' : h; }));
     assert.deepEqual(targets.filter(Boolean), [], 'index entries are in-page anchors with a target');
     assert.match(await page.locator('.hero-title').evaluate(el => getComputedStyle(el).fontFamily), /Great Vibes/, 'the name is set as a signature');
+    // 中 / EN: the toggle swaps the labels, survives a reload, and switches back.
+    await page.locator('#qlogLang').click();
+    assert.equal((await page.locator('#sidebar a.nav-link').first().innerText()).trim(), 'Home', 'EN: nav labels in English');
+    assert.equal(await page.locator('#recentTitle').innerText(), 'Recent Posts', 'EN: section titles in English');
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'EN is remembered');
+    assert.equal(await page.locator('#yearsTitle').innerText(), 'Archives');
+    await page.locator('#qlogLang').click();
+    assert.equal((await page.locator('#sidebar a.nav-link').first().innerText()).trim(), '首页', 'back to Chinese');
+    assert.equal(await page.locator('#recentTitle').innerText(), '最近文章');
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('qlog-over-hero')), 'bar should be clear over the hero');
     assert.ok(await page.locator('#fsSlider').isHidden(), 'text-size control belongs to articles');
     // Liquid glass (assets/js/qlog-glass.js): the tabs share one platter and, with WebGL2, a glass
@@ -107,8 +117,8 @@ const path = require('node:path');
     const map = page.locator('#fpSvgMap');
     const waitViewBox = expected => page.waitForFunction(v => document.getElementById('fpSvgMap').getAttribute('viewBox') === v, expected);
     const activeMarker = id => page.waitForFunction(id => { const m = document.querySelector('.fp-marker[data-id="' + id + '"]'); return m && m.classList.contains('is-active') && m.style.display !== 'none'; }, id);
-    // 32 places; Tokyo (2026 and 2019) is listed under both years.
-    assert.equal(await page.locator('.fp-place').count(), 33);
+    // 33 places (Taipei added 2026-05); Tokyo (2026 and 2019) is listed under both years.
+    assert.equal(await page.locator('.fp-place').count(), 34);
     assert.equal(await page.locator('.fp-place[data-id="tokyo"]').count(), 2);
     assert.equal(await map.getAttribute('viewBox'), '0 0 960 500');
     assert.ok(await page.locator('.fp-cluster').count() > 0, 'world view must merge nearby footprints into clusters');

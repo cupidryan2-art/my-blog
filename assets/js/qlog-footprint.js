@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  var T = window.qlogT || function (zh) { return zh; };   // assets/js/qlog-lang.js
   var dataElement = document.getElementById('fpData');
   var status = document.getElementById('fpStatus');
   var svg = document.querySelector('#fpMapWrap svg');
@@ -31,13 +32,13 @@
     var ids = Array.from(svg.querySelectorAll('.fp-pin'), function (pin) { return pin.dataset.id; });
     if (ids.length !== byId.size || new Set(ids).size !== ids.length || ids.some(function (id) { return !byId.has(id); })) throw new Error('Map/data mismatch');
   } catch (error) {
-    status.hidden = false; status.textContent = '足迹暂时无法载入，请稍后刷新重试。';
+    status.hidden = false; status.textContent = T('足迹暂时无法载入，请稍后刷新重试。', 'The footprints could not be loaded; please refresh in a moment.');
     console.error('Qlog footprint data could not be loaded:', error.message); return;
   }
   svg.id = 'fpSvgMap';
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.removeAttribute('height');
-  svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', '足迹地图，可通过下方年记选择所有地点');
+  svg.setAttribute('role', 'group'); svg.setAttribute('aria-label', T('足迹地图，可通过下方年记选择所有地点', 'Footprint map; every place can also be chosen from the years below'));
   var NS = svg.namespaceURI;
   var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var tooltip = document.getElementById('fpTooltip');
@@ -62,8 +63,9 @@
     if (className) el.className = className;
     return el;
   }
-  function dates(place) { return [place.date].concat(place.visits).join('、'); }
-  function label(place) { return place.name + '，' + dates(place) + '，' + (place.type === 'lived' ? '长居' : '到访'); }
+  function dates(place) { return [place.date].concat(place.visits).join(T('、', ', ')); }
+  function kind(place) { return place.type === 'lived' ? T('长居', 'lived') : T('到访', 'visited'); }
+  function label(place) { return place.name + T('，', ', ') + dates(place) + T('，', ', ') + kind(place); }
   function point(clientX, clientY, matrix) {
     var p = svg.createSVGPoint(); p.x = clientX; p.y = clientY;
     return p.matrixTransform(matrix || svg.getScreenCTM().inverse());
@@ -88,7 +90,7 @@
     var x = Number(pin.getAttribute('cx')), y = Number(pin.getAttribute('cy'));
     var group = document.createElementNS(NS, 'g');
     group.classList.add('fp-marker'); group.setAttribute('role', 'button'); group.setAttribute('tabindex', '0');
-    group.setAttribute('aria-label', label(place) + (place.content.length ? '，可阅读游记' : ''));
+    group.setAttribute('aria-label', label(place) + (place.content.length ? T('，可阅读游记', ', with a travel note') : ''));
     group.dataset.id = place.id;
     pin.setAttribute('r', place.type === 'lived' ? '6' : '5');
     var hit = document.createElementNS(NS, 'circle');
@@ -99,7 +101,7 @@
     group.append(pin);
     var marker = { place: place, el: group, x: x, y: y };
     markers.push(marker);
-    function tip() { showTooltip(x, y, place.name + ' · ' + dates(place) + (place.content.length ? ' · 点击阅读' : '')); }
+    function tip() { showTooltip(x, y, place.name + ' · ' + dates(place) + (place.content.length ? T(' · 点击阅读', ' · click to read') : '')); }
     group.addEventListener('mouseenter', tip); group.addEventListener('focus', tip);
     group.addEventListener('mouseleave', function () { if (active !== marker) tooltip.hidden = true; });
     group.addEventListener('blur', function () { tooltip.hidden = true; });
@@ -147,7 +149,7 @@
       var names = g.members.map(function (m) { return m.place.name; });
       var el = document.createElementNS(NS, 'g');
       el.classList.add('fp-cluster'); el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0');
-      el.setAttribute('aria-label', g.members.length + ' 处足迹：' + names.join('、') + '，按回车放大');
+      el.setAttribute('aria-label', g.members.length + T(' 处足迹：', ' places: ') + names.join(T('、', ', ')) + T('，按回车放大', '; press Enter to zoom in'));
       if (g.members.some(function (m) { return m.place.type === 'lived'; })) el.classList.add('fp-cluster-lived');
       var circle = document.createElementNS(NS, 'circle');
       circle.setAttribute('cx', x); circle.setAttribute('cy', y); circle.setAttribute('r', String(badgeRadius(g.members.length)));
@@ -155,7 +157,7 @@
       count.setAttribute('x', x); count.setAttribute('y', y); count.textContent = String(g.members.length);
       el.append(circle, count);
       scaleAround(el, x, y, upp);
-      var summary = names.slice(0, 4).join('、') + (names.length > 4 ? ' 等 ' + names.length + ' 处' : '');
+      var summary = names.slice(0, 4).join(T('、', ', ')) + (names.length > 4 ? T(' 等 ' + names.length + ' 处', ' and ' + (names.length - 4) + ' more') : '');
       el.addEventListener('mouseenter', function () { showTooltip(x, y, summary); });
       el.addEventListener('focus', function () { showTooltip(x, y, summary); });
       el.addEventListener('mouseleave', function () { tooltip.hidden = true; });
@@ -220,7 +222,7 @@
     var place = byId.get(id); if (!place || !place.content.length) return;
     returnFocus = trigger; returnScroll = window.scrollY;
     var heading = text('h2', place.name); heading.tabIndex = -1;
-    var meta = text('p', dates(place) + ' · ' + (place.type === 'lived' ? '长居' : '到访'), 'fp-detail-meta');
+    var meta = text('p', dates(place) + ' · ' + kind(place), 'fp-detail-meta');
     detailInner.replaceChildren(heading, meta);
     place.content.forEach(function (block) {
       if (block.type === 'text') detailInner.append(text('p', block.value, 'fp-detail-text'));
