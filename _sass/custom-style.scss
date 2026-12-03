@@ -2074,3 +2074,104 @@ a[class*="tag"],
     ul li.nav-item a.nav-link { padding: 0.38rem 0.7rem !important; font-size: 0.85rem !important; }
   }
 }
+
+/* ==============================
+   PHONE DRAWER (< 850px)
+   Chirpy's slide-in sidebar, restyled to match the desktop bar: no avatar, the Lora wordmark over a
+   mono tagline, the tabs as a column of pills and round buttons for GitHub, X and the mode toggle.
+   With WebGL2 they are liquid glass (assets/js/qlog-glass.js, the same #sidebar surface as the bar).
+   The slide-in mechanics stay Chirpy's.
+   ============================== */
+@media (max-width: 849px) {
+  #sidebar {
+    align-items: stretch !important;
+    padding: 0 1.25rem;
+    background: var(--bg) !important;
+
+    #avatar { display: none !important; }
+
+    .profile-wrapper {
+      margin: 0 !important;
+      padding: 3.25rem 0.5rem 2rem !important;
+    }
+
+    .site-title {
+      font-family: var(--ff-display) !important;
+      font-size: 2rem !important;
+      font-weight: 500 !important;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.45rem !important;
+    }
+
+    .site-subtitle {
+      font-family: var(--ff-mono) !important;
+      font-style: normal !important;
+      font-size: 0.66rem !important;
+      font-weight: 500 !important;
+      letter-spacing: 0.08em;
+    }
+
+    nav { padding: 0 !important; }
+
+    ul.nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+      margin-bottom: 2rem;
+    }
+
+    ul li.nav-item {
+      margin: 0 !important;
+      padding: 0 !important;
+      opacity: 1;
+    }
+
+    ul li.nav-item a.nav-link {
+      justify-content: flex-start;
+      padding: 0.72rem 1.3rem !important;
+      border: 1px solid color-mix(in srgb, var(--text-1) 16%, transparent);
+      border-radius: var(--r-pill);
+      font-family: var(--ff-ui) !important;
+      font-size: 0.98rem !important;
+      font-weight: 400 !important;
+      color: var(--text-1) !important;
+
+      i { display: none; }
+      span { font-size: 100%; letter-spacing: 0.02em; }
+    }
+
+    ul li.nav-item.active a.nav-link {
+      background: color-mix(in srgb, var(--text-1) 8%, transparent) !important;
+      font-weight: 600 !important;
+    }
+
+    .sidebar-bottom {
+      gap: 0.75rem;
+      margin-bottom: 2rem !important;
+      padding: 0 0.25rem !important;
+    }
+
+    .sidebar-bottom #mode-toggle,
+    .sidebar-bottom .sidebar-social .sidebar-social-icon {
+      width: 2.6rem;
+      height: 2.6rem;
+      color: var(--text-1) !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      border: 1px solid color-mix(in srgb, var(--text-1) 18%, transparent);
+    }
+
+    .sidebar-social { gap: 0.75rem; }
+    .icon-border { display: none; }
+  }
+
+  #sidebar.qlog-glassed {
+    ul li.nav-item a.nav-link,
+    ul li.nav-item.active a.nav-link,
+    .sidebar-bottom #mode-toggle,
+    .sidebar-bottom .sidebar-social .sidebar-social-icon {
+      border-color: transparent;
+      background: transparent !important;
+    }
+  }
+}

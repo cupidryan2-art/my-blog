@@ -82,6 +82,10 @@ const path = require('node:path');
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(origin + '/');
     await page.getByRole('button', { name: 'Sidebar', exact: true }).click();
+    // Phone drawer in the site's style: no avatar, pill tabs; glass when WebGL2 is there.
+    assert.equal(await page.locator('#avatar').evaluate(el => getComputedStyle(el).display), 'none', 'drawer hides the avatar');
+    if (glass.gl2) await page.waitForFunction(() => document.getElementById('sidebar').classList.contains('qlog-glassed') && Number(document.querySelector('#sidebar .qlog-glass-canvas').dataset.frames) > 0);
+    else assert.ok(!/rgba\(0, 0, 0, 0\)/.test(await page.locator('#sidebar a.nav-link').first().evaluate(el => getComputedStyle(el).borderTopColor)), 'drawer tabs keep their outline without WebGL2');
     await page.getByRole('link', { name: '足迹', exact: true }).click();
     await page.locator('#fpSvgMap').waitFor();
     const map = page.locator('#fpSvgMap');

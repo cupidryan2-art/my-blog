@@ -27,7 +27,8 @@
   var video = document.querySelector('.qlog-hero-video');
 
   var GROUPS = [
-    { host: '#sidebar', margin: 0, bar: true, when: function () { return wide.matches; },
+    // #sidebar is the top bar from 850px and Chirpy's slide-in drawer below it; glass in both.
+    { host: '#sidebar', margin: 0, bar: true,
       items: 'ul.nav a.nav-link, .qlog-nav-search search, .sidebar-bottom #mode-toggle, .sidebar-bottom .sidebar-social-icon',
       drop: 'ul.nav a.nav-link' },
     { host: '.qlog-index ol', margin: 18, items: 'a', drop: 'a' }
@@ -60,6 +61,7 @@
     'uniform vec4 uShadow;',
     'uniform int uHero;',
     'uniform vec2 uHeroY;',             // hero top, height: viewport CSS px
+    'uniform vec2 uHeroX;',             // hero left, width
     'uniform int uMedia;',
     'uniform sampler2D uTex;',
     'uniform vec4 uMediaBox;',          // footage as drawn (object-fit: cover), viewport CSS px
@@ -92,7 +94,7 @@
     '}',
     'vec3 behind(vec2 s) {',
     '  vec3 c = uBase;',
-    '  if (uHero == 1 && s.y >= uHeroY.x && s.y < uHeroY.x + uHeroY.y) {',
+    '  if (uHero == 1 && s.y >= uHeroY.x && s.y < uHeroY.x + uHeroY.y && s.x >= uHeroX.x && s.x < uHeroX.x + uHeroX.y) {',
     '    c = uBg;',
     '    if (uMedia == 1) c = mix(c, texture(uTex, clamp((s - uMediaBox.xy) / uMediaBox.zw, 0.0, 1.0)).rgb, uMediaAlpha);',
     '    c = mix(c, uBg, veil((s.y - uHeroY.x) / uHeroY.y));',
@@ -112,11 +114,12 @@
     '    vec4 r = uRect[k];',
     '    vec4 st = uState[k];',
     '    if (uDropOn > 0.02 && sdCapsule(p, uDrop) < best) { r = uDrop; st = vec4(max(st.x, uDropOn), st.y, st.z, st.w); }',
-    '    float e = 0.5;',
+    '    float H = min(r.z, r.w) * 0.5;',
+    // A wide difference step rounds off the crease where a long pill's flat side meets its end cap.
+    '    float e = max(0.5, H * 0.18);',
     '    vec2 g = vec2(field(p + vec2(e, 0.0)) - field(p - vec2(e, 0.0)), field(p + vec2(0.0, e)) - field(p - vec2(0.0, e)));',
     '    float gLen = length(g);',
     '    g = gLen > 1e-4 ? g / gLen : vec2(0.0);',
-    '    float H = min(r.z, r.w) * 0.5;',
     // Convex bevel: t = 0 on the flat top, 1 at the rim; the view bends inwards by (1 - cos).
     '    float t = 1.0 - clamp(-d / (H * (0.95 - 0.25 * st.w)), 0.0, 1.0);',
     '    float cosT = sqrt(max(1.0 - t * t, 0.0));',
@@ -186,7 +189,7 @@
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     ['uRes', 'uDpr', 'uOrigin', 'uCount', 'uRect', 'uState', 'uDrop', 'uDropOn', 'uDropK', 'uPointer', 'uBg', 'uBase', 'uOver',
-      'uTint', 'uRim', 'uInk', 'uShadow', 'uHero', 'uHeroY', 'uMedia', 'uTex', 'uMediaBox', 'uMediaAlpha'].forEach(function (name) {
+      'uTint', 'uRim', 'uInk', 'uShadow', 'uHero', 'uHeroY', 'uHeroX', 'uMedia', 'uTex', 'uMediaBox', 'uMediaAlpha'].forEach(function (name) {
       u[name] = gl.getUniformLocation(prog, name);
     });
     tex = gl.createTexture();
@@ -218,9 +221,9 @@
     };
   }
 
-  /* The first ancestor with a solid background: what a solo button sits on. */
-  function baseOf(el) {
-    for (var node = el.parentElement; node && node !== root; node = node.parentElement) {
+  /* The first solid background at or above el (a solo button: above it): what the glass sits on. */
+  function baseOf(el, self) {
+    for (var node = self ? el : el.parentElement; node && node !== root; node = node.parentElement) {
       var c = color(getComputedStyle(node).backgroundColor);
       if (c[3] > 0.5) return c;
     }
@@ -380,7 +383,7 @@
     var rects = new Map(), count = 0, moving = false;
     var R = new Float32Array(MAX * 4), S = new Float32Array(MAX * 4);
     sf.items.forEach(function (el) {
-      if (count >= MAX) return;
+      if (count >= MAX || !sf.host.contains(el)) return;
       var st = itemState(el);
       if (stepItem(st)) moving = true;
       var x, y, iw, ih;
@@ -401,8 +404,9 @@
     if (Math.abs(sf.wantPointer - sf.pointer[2]) > 0.01) moving = true; else sf.pointer[2] = sf.wantPointer;
 
     var p = palette;
-    var base = sf.def.bar ? p.bg : baseOf(sf.host);
-    var over = sf.def.bar ? color(getComputedStyle(sf.host).backgroundColor) : [0, 0, 0, 0];
+    var bar = isBar(sf);
+    var base = bar ? p.bg : baseOf(sf.host, !!sf.def.bar);
+    var over = bar ? color(getComputedStyle(sf.host).backgroundColor) : [0, 0, 0, 0];
     gl.viewport(0, 0, w, h);
     gl.uniform2f(u.uRes, w, h);
     gl.uniform1f(u.uDpr, dpr);
@@ -426,10 +430,11 @@
 
     var live = false, m = null;
     var hr = hero && hero.getBoundingClientRect();
-    var overHero = !!hr && hr.top < cr.bottom && hr.bottom > cr.top;
+    var overHero = !!hr && hr.top < cr.bottom && hr.bottom > cr.top && hr.left < cr.right && hr.right > cr.left;
     gl.uniform1i(u.uHero, overHero ? 1 : 0);
     if (overHero) {
       gl.uniform2f(u.uHeroY, hr.top, Math.max(hr.height, 1));
+      gl.uniform2f(u.uHeroX, hr.left, Math.max(hr.width, 1));
       m = media();
     }
     if (m) {
@@ -458,10 +463,11 @@
     if (!sf.glassed) { sf.glassed = true; sf.host.classList.add('qlog-glassed'); }
     sf.dirty = false;
     // The bar rides over the page as it scrolls; anything over the playing clip follows its frames.
-    return moving || live || (sf.def.bar && overHero);
+    return moving || live || (bar && overHero);
   }
 
   function enabled(sf) { return !sf.def.when || sf.def.when(); }
+  function isBar(sf) { return !!sf.def.bar && wide.matches; }
 
   function frame(now) {
     raf = 0;
