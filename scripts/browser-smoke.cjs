@@ -23,6 +23,26 @@ const path = require('node:path');
     assert.equal(await page.locator('.qlog-index a').count(), 5, 'home index entries');
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('qlog-over-hero')), 'bar should be clear over the hero');
     assert.ok(await page.locator('#fsSlider').isHidden(), 'text-size control belongs to articles');
+    // Liquid glass (assets/js/qlog-glass.js): with WebGL2 the canvas must really paint the buttons
+    // (the bar looks different with it hidden); without WebGL2 the flat outlined pills stay.
+    const glass = await page.evaluate(() => ({
+      gl2: !!document.createElement('canvas').getContext('webgl2'),
+      on: document.documentElement.classList.contains('qlog-glass'),
+      border: getComputedStyle(document.querySelector('#sidebar a.nav-link')).borderTopColor,
+    }));
+    if (glass.gl2) {
+      await page.waitForFunction(() => document.documentElement.classList.contains('qlog-glass') && Number(document.querySelector('#sidebar .qlog-glass-canvas').dataset.frames) > 0);
+      const clip = await page.locator('#sidebar a.nav-link').first().evaluate(el => { const r = el.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, width: r.width + 12, height: r.height + 12 }; });
+      await page.evaluate(() => { const v = document.querySelector('.qlog-hero-video'); if (v) v.pause(); });
+      await page.waitForTimeout(100);
+      const withGlass = await page.screenshot({ clip });
+      await page.evaluate(() => { document.querySelector('#sidebar .qlog-glass-canvas').style.visibility = 'hidden'; });
+      const without = await page.screenshot({ clip });
+      await page.evaluate(() => { document.querySelector('#sidebar .qlog-glass-canvas').style.visibility = ''; document.querySelector('.qlog-hero-video').play().catch(() => {}); });
+      assert.ok(!withGlass.equals(without), 'glass canvas should paint the nav buttons');
+    } else {
+      assert.ok(!glass.on && !/rgba\(0, 0, 0, 0\)/.test(glass.border), 'without WebGL2 the outlined pills should stay: ' + JSON.stringify(glass));
+    }
     // A short scroll, with the hero still under the bar: the bar must frost so the title cannot show through it.
     await page.mouse.wheel(0, 240);
     await page.waitForFunction(() => window.scrollY > 24 && !document.documentElement.classList.contains('qlog-over-hero'));
