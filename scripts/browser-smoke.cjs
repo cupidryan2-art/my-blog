@@ -21,6 +21,10 @@ const path = require('node:path');
     assert.ok(nav.height < 90 && nav.width >= 1279 && nav.rows === 1 && nav.search, 'desktop top navigation: ' + JSON.stringify(nav));
     // Home: the bar is clear over the night hero and the wordmark folds to "Q" once the page scrolls.
     assert.equal(await page.locator('.qlog-index a').count(), 5, 'home index entries');
+    // Every index entry scrolls to a section on this page (none of them leaves the page).
+    const targets = await page.locator('.qlog-index a').evaluateAll(as => as.map(a => { const h = a.getAttribute('href'); return h.startsWith('#') && !!document.getElementById(h.slice(1)) ? '' : h; }));
+    assert.deepEqual(targets.filter(Boolean), [], 'index entries are in-page anchors with a target');
+    assert.match(await page.locator('.hero-title').evaluate(el => getComputedStyle(el).fontFamily), /Great Vibes/, 'the name is set as a signature');
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('qlog-over-hero')), 'bar should be clear over the hero');
     assert.ok(await page.locator('#fsSlider').isHidden(), 'text-size control belongs to articles');
     // Liquid glass (assets/js/qlog-glass.js): the tabs share one platter and, with WebGL2, a glass

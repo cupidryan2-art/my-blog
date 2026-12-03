@@ -21,7 +21,8 @@
      Interaction: hover swells the button, the pointer pulls it a little and lights the glass where it
      is, press squashes it; all on springs. Reduced motion keeps the lighting and drops the movement.
      Without WebGL2 nothing here runs and the CSS buttons stay. */
-  if (!window.WebGL2RenderingContext || !window.matchMedia || !window.requestAnimationFrame) return;
+  var handoffClass = function () { document.documentElement.classList.remove('qlog-lens-handoff'); };
+  if (!window.WebGL2RenderingContext || !window.matchMedia || !window.requestAnimationFrame) { handoffClass(); return; }
 
   var MAX = 16;
   var root = document.documentElement;
@@ -39,10 +40,11 @@
     { host: '#sidebar .sidebar-bottom', margin: 8, items: '#mode-toggle, .sidebar-social-icon', lens: true, chrome: true },
     { host: '.qlog-index ol', margin: 18, items: 'a', drop: 'a' }
   ];
-  var SOLO = '.btn-hero, .tag-pill, .tag-pill-sm, .post-tag, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, ' +
+  var SOLO = '.btn-hero, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, ' +
     '.pagination .page-link, #back-to-top, #sidebar-trigger, #search-trigger';
   var INK = '.btn-primary-hero, .pagination .page-item.active .page-link';
   var SOLO_MARGIN = 16;
+  var HANDOFF = 'qlog-lens';   // sessionStorage: where the nav lens was when the page was left
 
   var VERT = '#version 300 es\nin vec2 aPos;\nvoid main() { gl_Position = vec4(aPos, 0.0, 1.0); }\n';
   var FRAG = [
@@ -62,6 +64,7 @@
     'uniform vec3 uBase;',              // what lies behind outside the hero
     'uniform vec4 uOver;',              // a tint over the backdrop (the bar), straight alpha
     'uniform vec3 uTint;',
+    'uniform float uTintMix;',
     'uniform vec3 uRim;',
     'uniform vec3 uInk;',
     'uniform vec4 uShadow;',
@@ -138,7 +141,7 @@
     '    vec3 n = vec3(g * t, cosT);',
     '    glass += uRim * 0.20 * max(-n.y, 0.0);',
     '    glass *= 1.0 - 0.16 * max(n.y, 0.0);',
-    '    glass = mix(glass, uTint, 0.10 + 0.08 * st.x + 0.12 * st.y);',
+    '    glass = mix(glass, uTint, uTintMix + 0.08 * st.x + 0.12 * st.y);',
     '    glass = mix(glass, uInk, 0.86 * st.z);',
     // Fresnel rims (Schlick), from two directions, plus the pointer as a moving light.
     '    float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);',
@@ -195,7 +198,7 @@
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
     ['uRes', 'uDpr', 'uOrigin', 'uCount', 'uRect', 'uState', 'uDrop', 'uDropOn', 'uDropK', 'uPointer', 'uBg', 'uBase', 'uOver',
-      'uTint', 'uRim', 'uInk', 'uShadow', 'uHero', 'uHeroY', 'uHeroX', 'uMedia', 'uTex', 'uMediaBox', 'uMediaAlpha'].forEach(function (name) {
+      'uTint', 'uTintMix', 'uRim', 'uInk', 'uShadow', 'uHero', 'uHeroY', 'uHeroX', 'uMedia', 'uTex', 'uMediaBox', 'uMediaAlpha'].forEach(function (name) {
       u[name] = gl.getUniformLocation(prog, name);
     });
     tex = gl.createTexture();
@@ -223,7 +226,10 @@
   function readPalette() {
     palette = {
       bg: color('var(--bg)'), tint: color('var(--qlog-glass-tint)'), rim: color('var(--qlog-glass-rim)'),
-      ink: color('var(--text-1)'), shadow: color('var(--qlog-glass-shadow)')
+      ink: color('var(--text-1)'), shadow: color('var(--qlog-glass-shadow)'),
+      // The nav lens has its own colour (in dark mode a tinted glass rather than white).
+      lensTint: color('var(--qlog-lens-tint)'), lensRim: color('var(--qlog-lens-rim)'),
+      lensMix: parseFloat(getComputedStyle(root).getPropertyValue('--qlog-lens-mix')) || 0.1
     };
   }
 
@@ -396,10 +402,15 @@
       return d.on > 0;
     }
     if (d.on < 0.02 || reduce.matches) { d.x = r[0]; d.y = r[1]; d.w = r[2]; d.h = r[3]; d.vx = d.vy = d.vw = d.vh = 0; }
-    d.vx = d.vx * 0.52 + (r[0] - d.x) * 0.15; d.x += d.vx;
-    d.vy = d.vy * 0.52 + (r[1] - d.y) * 0.15; d.y += d.vy;
-    d.vw = d.vw * 0.52 + (r[2] - d.w) * 0.15; d.w += d.vw;
-    d.vh = d.vh * 0.52 + (r[3] - d.h) * 0.15; d.h += d.vh;
+    // The nav lens flows slowly (about half a second, barely any overshoot) so a tab change reads as
+    // liquid moving while the next page loads; the droplet stays quick. Steps are per 60 Hz frame,
+    // scaled by the real frame time so 120 Hz screens are not twice as fast.
+    var damp = sf.def.lens ? 0.68 : 0.52, pull = sf.def.lens ? 0.034 : 0.15;
+    var n = Math.max(0.25, Math.min(3, (sf.dt || 16.7) / 16.7)), dn = Math.pow(damp, n);
+    d.vx = d.vx * dn + (r[0] - d.x) * pull * n; d.x += d.vx * n;
+    d.vy = d.vy * dn + (r[1] - d.y) * pull * n; d.y += d.vy * n;
+    d.vw = d.vw * dn + (r[2] - d.w) * pull * n; d.w += d.vw * n;
+    d.vh = d.vh * dn + (r[3] - d.h) * pull * n; d.h += d.vh * n;
     var travelling = Math.abs(r[0] - d.x) > 0.3 || Math.abs(r[1] - d.y) > 0.3 || Math.abs(r[2] - d.w) > 0.3 || Math.abs(r[3] - d.h) > 0.3 ||
       Math.abs(d.vx) > 0.05 || Math.abs(d.vy) > 0.05;
     if (!travelling) { d.x = r[0]; d.y = r[1]; d.w = r[2]; d.h = r[3]; d.vx = d.vy = d.vw = d.vh = 0; }
@@ -459,7 +470,7 @@
     gl.uniform4fv(u.uRect, R);
     gl.uniform4fv(u.uState, S);
     var d = sf.drop;
-    var stretch = d ? Math.min(Math.abs(d.vx) * 0.7, 6) : 0;
+    var stretch = d ? Math.min(Math.abs(d.vx) * (sf.def.lens ? 1.6 : 0.7), 6) : 0;
     var grow = d && sf.def.lens ? d.press * 2 : 0;   // a pressed lens swells a little, like a picked-up knob
     gl.uniform4f(u.uDrop, d ? d.x - stretch / 2 - grow : 0, d ? d.y + stretch * 0.08 - grow : 0, d ? d.w + stretch + grow * 2 : 0, d ? d.h - stretch * 0.16 + grow * 2 : 0);
     gl.uniform1f(u.uDropOn, d ? d.on : 0);
@@ -468,8 +479,10 @@
     gl.uniform3f(u.uBg, p.bg[0], p.bg[1], p.bg[2]);
     gl.uniform3f(u.uBase, base[0], base[1], base[2]);
     gl.uniform4f(u.uOver, over[0], over[1], over[2], over[3]);
-    gl.uniform3f(u.uTint, p.tint[0], p.tint[1], p.tint[2]);
-    gl.uniform3f(u.uRim, p.rim[0], p.rim[1], p.rim[2]);
+    var tint = sf.def.lens ? p.lensTint : p.tint, rim = sf.def.lens ? p.lensRim : p.rim;
+    gl.uniform3f(u.uTint, tint[0], tint[1], tint[2]);
+    gl.uniform1f(u.uTintMix, sf.def.lens ? p.lensMix : 0.1);
+    gl.uniform3f(u.uRim, rim[0], rim[1], rim[2]);
     gl.uniform3f(u.uInk, p.ink[0], p.ink[1], p.ink[2]);
     gl.uniform4f(u.uShadow, p.shadow[0], p.shadow[1], p.shadow[2], p.shadow[3]);
 
@@ -505,7 +518,7 @@
     sf.ctx.clearRect(0, 0, w, h);
     sf.ctx.drawImage(glCanvas, 0, glCanvas.height - h, w, h, 0, 0, w, h);
     cv.dataset.frames = String(Number(cv.dataset.frames) + 1);
-    if (!sf.glassed) { sf.glassed = true; sf.host.classList.add('qlog-glassed'); }
+    if (!sf.glassed) { sf.glassed = true; sf.host.classList.add('qlog-glassed'); if (sf.def.sticky) handoffClass(); }
     sf.dirty = false;
     // The bar rides over the page as it scrolls; anything over the playing clip follows its frames.
     return moving || live || (!!sf.def.chrome && overHero);
@@ -521,7 +534,9 @@
       var on = enabled(sf);
       sf.canvas.hidden = !on;
       if (!on) { if (sf.glassed) { sf.glassed = false; sf.host.classList.remove('qlog-glassed'); sf.dirty = true; } return; }
-      if (!sf.visible || !(sf.dirty || now < until || sf.busy)) return;
+      if (!sf.visible || !(sf.dirty || now < until || sf.busy)) { sf.last = 0; return; }
+      sf.dt = sf.last ? now - sf.last : 16.7;
+      sf.last = now;
       sf.busy = render(sf);
       if (sf.busy) again = true;
     });
@@ -544,7 +559,7 @@
   }, { rootMargin: '160px' }) : null;
 
   document.body.append(probe);
-  if (!setup()) { probe.remove(); return; }
+  if (!setup()) { probe.remove(); handoffClass(); return; }
   readPalette();
 
   GROUPS.forEach(function (def) {
@@ -560,6 +575,30 @@
     addSurface({ margin: SOLO_MARGIN }, el, [el]);
   });
   root.classList.add('qlog-glass');
+
+  /* Hand-off: a tab click starts the lens flowing; if the next page loads before it arrives, the new
+     page picks it up where it was and lets it finish there (same layout only: wide screens, same
+     width). Saved on pagehide, read once. */
+  var navLens = surfaces.filter(function (sf) { return sf.def.sticky; })[0];
+  if (navLens) {
+    try {
+      var saved = JSON.parse(sessionStorage.getItem(HANDOFF) || 'null');
+      sessionStorage.removeItem(HANDOFF);
+      if (saved && Date.now() - saved.t < 8000 && wide.matches && Math.abs(saved.vw - window.innerWidth) < 2 && !reduce.matches) {
+        var dd = navLens.drop;
+        ['x', 'y', 'w', 'h', 'vx', 'vy'].forEach(function (k) { dd[k] = Number(saved[k]) || 0; });
+        dd.on = 1;
+      }
+    } catch (_) { /* storage blocked: the lens simply starts on this page's tab */ }
+    window.addEventListener('pagehide', function () {
+      var dd = navLens.drop;
+      if (!navLens.chosen || !dd.on || !wide.matches) return;
+      try {
+        sessionStorage.setItem(HANDOFF, JSON.stringify({ x: dd.x, y: dd.y, w: dd.w, h: dd.h, vx: dd.vx, vy: dd.vy, vw: window.innerWidth, t: Date.now() }));
+      } catch (_) { /* optional */ }
+    });
+  }
+  if (!navLens || !wide.matches) handoffClass();
 
   glCanvas.addEventListener('webglcontextlost', function (e) {
     e.preventDefault();

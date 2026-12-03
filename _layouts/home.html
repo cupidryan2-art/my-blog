@@ -26,9 +26,9 @@ layout: default
       <ol>
         <li><a href="#intro"><span class="qlog-index-no">01</span>介绍</a></li>
         <li><a href="#recent"><span class="qlog-index-no">02</span>最近文章</a></li>
-        <li><a href="{{ '/footprint/' | relative_url }}"><span class="qlog-index-no">03</span>足迹</a></li>
-        <li><a href="{{ '/archives/' | relative_url }}"><span class="qlog-index-no">04</span>归档</a></li>
-        <li><a href="{{ '/about/' | relative_url }}"><span class="qlog-index-no">05</span>关于</a></li>
+        <li><a href="#places"><span class="qlog-index-no">03</span>足迹</a></li>
+        <li><a href="#years"><span class="qlog-index-no">04</span>归档</a></li>
+        <li><a href="#about-me"><span class="qlog-index-no">05</span>关于</a></li>
       </ol>
     </nav>
   </section>
@@ -77,6 +77,51 @@ layout: default
     <span>第 {{ paginator.page }} / {{ paginator.total_pages }} 页</span>
     {% if paginator.next_page %}<a rel="next" href="{{ paginator.next_page_path | relative_url }}">下一页 →</a>{% endif %}
   </nav>
+  {% endif %}
+
+  {% if paginator.page == nil or paginator.page == 1 %}
+  <!-- ===== [3]–[5] Every index entry scrolls to its own section here; each ends with a link to the full page ===== -->
+  {% assign places = site.data.footprint | sort: "date" | reverse %}
+  {% assign lived = site.data.footprint | where: "type", "lived" %}
+  <section class="qlog-section qlog-places" id="places" aria-labelledby="placesTitle">
+    <p class="qlog-section-no">03</p>
+    <h2 class="qlog-section-title" id="placesTitle">足迹</h2>
+    <p class="qlog-section-lede">{{ places | size }} 个地方，其中 {{ lived | size }} 处长居。</p>
+    <ul class="qlog-place-list">
+      {% for place in places limit: 12 %}
+      <li><span class="qlog-place-name">{{ place.name }}</span> <time>{{ place.date }}</time></li>
+      {% endfor %}
+    </ul>
+    <a class="qlog-more" href="{{ '/footprint/' | relative_url }}">打开足迹地图 →</a>
+  </section>
+
+  {% assign years = site.posts | group_by_exp: "post", "post.date | date: '%Y'" %}
+  <section class="qlog-section qlog-years" id="years" aria-labelledby="yearsTitle">
+    <p class="qlog-section-no">04</p>
+    <h2 class="qlog-section-title" id="yearsTitle">归档</h2>
+    <ol class="qlog-year-list">
+      {% for year in years %}
+      <li><span class="qlog-year">{{ year.name }}</span><span class="qlog-year-count">{{ year.size }} 篇</span></li>
+      {% endfor %}
+    </ol>
+    <a class="qlog-more" href="{{ '/archives/' | relative_url }}">全部归档 →</a>
+  </section>
+
+  <section class="qlog-section qlog-about" id="about-me" aria-labelledby="aboutTitle">
+    <p class="qlog-section-no">05</p>
+    <h2 class="qlog-section-title" id="aboutTitle">关于</h2>
+    <dl class="qlog-about-list">
+      <dt>就读</dt><dd>Xiamen University Malaysia · B.Sc. Data Science</dd>
+      <dt>兴趣</dt><dd>AI</dd>
+      <dt>本站</dt><dd>自娱自乐的网站。</dd>
+      <dt>联系</dt>
+      <dd>
+        <a href="https://github.com/cupidryan2-art" target="_blank" rel="noopener noreferrer" aria-label="GitHub（在新窗口打开）">GitHub ↗</a>
+        <a href="https://x.com/cupid1107" target="_blank" rel="noopener noreferrer" aria-label="X（在新窗口打开）">X ↗</a>
+      </dd>
+    </dl>
+    <a class="qlog-more" href="{{ '/about/' | relative_url }}">完整介绍 →</a>
+  </section>
   {% endif %}
 </div>
 

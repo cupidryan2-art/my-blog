@@ -58,6 +58,9 @@
   --qlog-glass-tint: #ffffff;
   --qlog-glass-rim: #ffffff;
   --qlog-glass-shadow: rgba(20, 20, 19, 0.2);
+  --qlog-lens-tint: #ffffff;   // the nav lens (current tab): clear white glass in light mode
+  --qlog-lens-rim: #ffffff;
+  --qlog-lens-mix: 0.1;
 }
 
 /* ==============================
@@ -97,6 +100,9 @@
   --qlog-glass-tint: #faf9f5;
   --qlog-glass-rim: #ffffff;
   --qlog-glass-shadow: rgba(0, 0, 0, 0.45);
+  --qlog-lens-tint: #6f9cc9;   // in dark mode a cool blue glass, not grey-white
+  --qlog-lens-rim: #d7e6f4;
+  --qlog-lens-mix: 0.26;
 }
 html[data-mode="dark"] { @include qlog-dark; }
 @media (prefers-color-scheme: dark) {
@@ -380,6 +386,7 @@ h1 {
    ============================== */
 :root {
   --ff-display: "Lora", "LXGW WenKai TC", Georgia, serif;
+  --ff-signature: "Great Vibes", "Lora", Georgia, serif;   // only the name's letters are loaded (metadata-hook)
   --ff-ui: "Poppins", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --ff-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --qlog-hero-offset: 3rem;   /* Chirpy's mobile top bar; on desktop the hero runs under the nav */
@@ -478,19 +485,21 @@ h1 {
     animation: fadeUp 1.2s var(--ease) 0.15s both;
   }
 
+  /* The name as a signature: a flowing script (already slanted, so no synthetic italic). */
   .hero-title {
-    font-family: var(--ff-display) !important;
-    font-size: clamp(3.2rem, 8.5vw, 7.4rem) !important;
-    font-weight: 300 !important;
-    letter-spacing: -0.025em;
-    line-height: 1;
+    font-family: var(--ff-signature) !important;
+    font-size: clamp(4.2rem, 11vw, 9.6rem) !important;
+    font-weight: 400 !important;
+    font-synthesis: none;
+    letter-spacing: 0;
+    line-height: 1.1;
     color: var(--text-1);
-    margin: 0 0 1.6rem;
+    margin: 0 0 1.2rem;
     animation: fadeUp 1.4s var(--ease) 0.35s both;
 
     em {
-      font-style: italic;
-      font-weight: 300;
+      font-style: normal;
+      font-weight: 400;
     }
   }
 
@@ -658,8 +667,78 @@ h1 {
   margin: 0 auto 4rem;
 }
 
+/* 03 足迹, 04 归档, 05 关于: short previews so every index entry scrolls like the first two. */
+.qlog-home .qlog-section {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 4rem 0 1rem;
+  scroll-margin-top: var(--qlog-nav-h);
+
+  &:last-child { padding-bottom: 5rem; }
+}
+
+.qlog-section-lede {
+  font-family: var(--ff-display);
+  font-size: clamp(1.1rem, 1.7vw, 1.3rem);
+  color: var(--text-1);
+  margin: 0 0 1.6rem;
+}
+
+.qlog-place-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.6rem;
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+
+  .qlog-place-name { font-family: var(--ff-ui); font-size: 0.95rem; color: var(--text-1); }
+  time { font-family: var(--ff-mono); font-size: 0.72rem; color: var(--text-3); margin-left: 0.3rem; }
+}
+
+.qlog-year-list {
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .qlog-year { font-family: var(--ff-display); font-size: 1.5rem; color: var(--text-1); }
+  .qlog-year-count { font-family: var(--ff-mono); font-size: 0.8rem; color: var(--text-2); }
+}
+
+.qlog-about-list {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.9rem 1rem;
+  margin: 0 0 2rem;
+
+  dt { font-family: var(--ff-mono); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.08em; color: var(--text-3); padding-top: 0.2rem; }
+  dd { margin: 0; font-family: var(--ff-ui); font-size: 0.95rem; color: var(--text-1); }
+  dd a { margin-right: 1.1rem; color: var(--text-1); }
+}
+
+.qlog-home .qlog-more {
+  font-family: var(--ff-ui);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-1);
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline-color);
+  text-underline-offset: 0.25em;
+
+  &:hover { text-decoration-color: currentColor; }
+}
+
 @media (max-width: 849px) {
   .qlog-intro { padding: 4rem 0 1rem; }
+  .qlog-home .qlog-section { padding-top: 3rem; }
 }
 
 /* ==============================
@@ -1156,7 +1235,7 @@ a[class*="tag"],
   }
 
   .about-name {
-    font-size: 2rem !important;
+    font-size: 3.2rem !important;
   }
 
   .share-bar {
@@ -1375,17 +1454,18 @@ a[class*="tag"],
 }
 
 .about-name {
-  font-family: var(--ff-serif) !important;
-  font-size: 2.8rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--ff-signature) !important;
+  font-size: 4.2rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0;
   color: var(--text-1);
-  margin: 0 0 0.5rem 0;
-  line-height: 1.1;
+  margin: 0 0 0.3rem 0;
+  line-height: 1.15;
 
   em {
-    font-style: italic;
-    color: var(--text-2);
+    font-style: normal;
+    color: inherit;
   }
 }
 
@@ -1804,7 +1884,7 @@ a[class*="tag"],
   pointer-events: none;
 }
 
-:is(.btn-hero, .tag-pill, .tag-pill-sm, .post-tag, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, .pagination .page-link, #back-to-top, #sidebar-trigger, #search-trigger).qlog-glassed {
+:is(.btn-hero, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, .pagination .page-link, #back-to-top, #sidebar-trigger, #search-trigger).qlog-glassed {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -1862,6 +1942,7 @@ a[class*="tag"],
 #sidebar ul li.nav-item a.nav-link:hover span,
 #sidebar ul li.nav-item.active a.nav-link span { opacity: 1; }
 #sidebar ul.nav.qlog-glassed li.nav-item.active a.nav-link,
+html.qlog-lens-handoff #sidebar ul li.nav-item.active a.nav-link,
 #sidebar ul.nav.qlog-glassed li.nav-item a.nav-link:active,
 #sidebar .sidebar-bottom.qlog-glassed :is(#mode-toggle, .sidebar-social-icon):active { background: transparent !important; }
 
