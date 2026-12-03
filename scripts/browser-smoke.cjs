@@ -31,7 +31,9 @@ const path = require('node:path');
       border: getComputedStyle(document.querySelector('#sidebar a.nav-link')).borderTopColor,
     }));
     if (glass.gl2) {
-      await page.waitForFunction(() => document.documentElement.classList.contains('qlog-glass') && Number(document.querySelector('#sidebar .qlog-glass-canvas').dataset.frames) > 0);
+      await page.waitForFunction(() => document.querySelector('#sidebar.qlog-glassed') && Number(document.querySelector('#sidebar .qlog-glass-canvas').dataset.frames) > 0);
+      // The hero index and the intro buttons are glass too.
+      await page.waitForFunction(() => document.querySelector('.qlog-index ol.qlog-glassed') && document.querySelectorAll('.btn-hero.qlog-glassed').length === 2);
       const clip = await page.locator('#sidebar a.nav-link').first().evaluate(el => { const r = el.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, width: r.width + 12, height: r.height + 12 }; });
       await page.evaluate(() => { const v = document.querySelector('.qlog-hero-video'); if (v) v.pause(); });
       await page.waitForTimeout(100);
@@ -40,6 +42,13 @@ const path = require('node:path');
       const without = await page.screenshot({ clip });
       await page.evaluate(() => { document.querySelector('#sidebar .qlog-glass-canvas').style.visibility = ''; document.querySelector('.qlog-hero-video').play().catch(() => {}); });
       assert.ok(!withGlass.equals(without), 'glass canvas should paint the nav buttons');
+      // Interaction: hovering a nav button swells it (spring transform) and redraws the glass.
+      const link = page.locator('#sidebar a.nav-link').nth(2);
+      const frames = Number(await page.locator('#sidebar .qlog-glass-canvas').getAttribute('data-frames'));
+      await link.hover();
+      await page.waitForFunction(() => /scale/.test(document.querySelectorAll('#sidebar a.nav-link')[2].style.transform));
+      assert.ok(Number(await page.locator('#sidebar .qlog-glass-canvas').getAttribute('data-frames')) > frames, 'hover should redraw the glass');
+      await page.mouse.move(640, 500);
     } else {
       assert.ok(!glass.on && !/rgba\(0, 0, 0, 0\)/.test(glass.border), 'without WebGL2 the outlined pills should stay: ' + JSON.stringify(glass));
     }
@@ -141,7 +150,7 @@ const path = require('node:path');
         await page.locator('#fpSvgMap').waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${mode}: overflow`);
         const bg = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
-        assert.equal(bg, mode === 'light' ? 'rgb(250, 250, 250)' : 'rgb(16, 17, 18)');
+        assert.equal(bg, mode === 'light' ? 'rgb(250, 249, 245)' : 'rgb(20, 20, 19)');   // --bg: warm cream / charcoal
         await page.screenshot({ path: path.join(output, `footprint-${width}-${mode}.png`), fullPage: true });
       }
     }

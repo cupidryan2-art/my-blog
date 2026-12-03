@@ -4,9 +4,11 @@
    TOKENS
    ============================== */
 :root {
-  --ff-sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --ff-body: "Playfair Display", "LXGW WenKai", "Georgia", serif;
-  --ff-serif: "Playfair Display", "LXGW WenKai TC", "Georgia", serif;
+  /* Type in the Anthropic manner: Lora for display and reading, Poppins for headings and UI,
+     a monospace for meta labels; LXGW WenKai carries the Chinese. */
+  --ff-sans: "Poppins", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --ff-body: "Lora", "LXGW WenKai", Georgia, serif;
+  --ff-serif: "Lora", "LXGW WenKai TC", Georgia, serif;
   --ff-serif-cjk: "LXGW WenKai TC", "LXGW WenKai", serif;
   --ff-cjk: "LXGW WenKai", "LXGW WenKai TC", serif;
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
@@ -20,30 +22,32 @@
    ============================== */
 :root[data-mode="light"],
 :root:not([data-mode]) {
-  --bg: #fafafa;
-  --bg-alt: #f2f2f5;
-  --bg-hover: #f0f0f2;
-  --text-1: #1d1d1f;
-  --text-2: #6e6e73;
-  --text-3: #707075;
-  --accent: #1d1d1f;
-  --accent-blue: #0071e3;
-  --border: rgba(0, 0, 0, 0.08);
-  --code-bg: #f2f2f5;
+  /* Warm paper palette (cream canvas, charcoal ink, sand surfaces); no brand orange. */
+  --bg: #faf9f5;
+  --bg-alt: #f0eee6;
+  --bg-hover: #e8e6dc;
+  --text-1: #141413;
+  --text-2: #5e5d59;
+  --text-3: #6b6a65;
+  --accent: #141413;
+  --accent-blue: #2f6aa3;
+  --border: rgba(20, 20, 19, 0.1);
+  --code-bg: #f0eee6;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   --selection-bg: rgba(0, 0, 0, 0.08);
   --scrollbar-thumb: rgba(128, 128, 128, 0.15);
   --scrollbar-thumb-hover: rgba(128, 128, 128, 0.3);
 
   --body-bg: var(--bg);
-  --sidebar-bg: #fff;
+  --main-bg: var(--bg);   /* Chirpy footers, search results and post edges */
+  --sidebar-bg: var(--bg);
   --text-color: var(--text-1);
   --text-muted-color: var(--text-2);
   --heading-color: var(--text-1);
-  --link-color: var(--accent-blue);
-  --link-underline-color: transparent;
+  --link-color: var(--text-1);
+  --link-underline-color: color-mix(in srgb, var(--text-1) 30%, transparent);
   --border-color: var(--border);
-  --card-bg: #fff;
+  --card-bg: #fffefb;
   --fp-paper: #f7f5ef;
   --fp-land: #dddccf;
   --fp-land-visited: #cdc2a4;
@@ -53,34 +57,35 @@
   /* Liquid-glass buttons in the top bar (assets/js/qlog-glass.js reads these). */
   --qlog-glass-tint: #ffffff;
   --qlog-glass-rim: #ffffff;
-  --qlog-glass-shadow: rgba(20, 24, 32, 0.22);
+  --qlog-glass-shadow: rgba(20, 20, 19, 0.2);
 }
 
 /* ==============================
    DARK MODE
    ============================== */
 @mixin qlog-dark {
-  --bg: #101112;
-  --bg-alt: #1a1c1d;
-  --bg-hover: #252729;
-  --text-1: #f0eeea;
-  --text-2: #b7b8ba;
-  --text-3: #a0a3a6;
+  --bg: #141413;
+  --bg-alt: #1f1e1d;
+  --bg-hover: #2b2a27;
+  --text-1: #faf9f5;
+  --text-2: #c2c0b6;
+  --text-3: #a3a199;
   --accent: var(--text-1);
-  --accent-blue: #78b8f4;
-  --border: rgba(255, 255, 255, 0.16);
+  --accent-blue: #8fb6dd;
+  --border: rgba(250, 249, 245, 0.14);
   --code-bg: var(--bg-alt);
   --shadow: none;
   --selection-bg: rgba(255, 255, 255, 0.12);
   --scrollbar-thumb: rgba(128, 128, 128, 0.15);
   --scrollbar-thumb-hover: rgba(128, 128, 128, 0.3);
   --body-bg: var(--bg);
+  --main-bg: var(--bg);   /* Chirpy footers, search results and post edges */
   --sidebar-bg: var(--bg);
   --text-color: var(--text-1);
   --text-muted-color: var(--text-2);
   --heading-color: var(--text-1);
-  --link-color: var(--accent-blue);
-  --link-underline-color: transparent;
+  --link-color: var(--text-1);
+  --link-underline-color: color-mix(in srgb, var(--text-1) 30%, transparent);
   --border-color: var(--border);
   --card-bg: var(--bg-alt);
   --fp-paper: #1c201f;
@@ -89,7 +94,7 @@
   --fp-coast: #252d28;
   --fp-lived: #e0a191;
   --fp-visited: #a4c3b7;
-  --qlog-glass-tint: #f0eeea;
+  --qlog-glass-tint: #faf9f5;
   --qlog-glass-rim: #ffffff;
   --qlog-glass-shadow: rgba(0, 0, 0, 0.45);
 }
@@ -109,11 +114,17 @@ body {
   font-size: 1.1rem;
 }
 
+/* Headings: Poppins 600 for section heads, Lora 500 for the page title (Anthropic-style type scale). */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--ff-serif) !important;
+  font-family: var(--ff-sans) !important;
   color: var(--text-1);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
+}
+
+h1 {
+  font-family: var(--ff-serif) !important;
+  font-weight: 500;
 }
 
 ::selection {
@@ -189,10 +200,10 @@ h1, h2, h3, h4, h5, h6 {
    SHARED PAGE HEADER (all pages)
    ============================== */
 .page-label {
-  font-family: var(--ff-sans) !important;
-  font-size: 0.65rem;
-  font-weight: 400;
-  letter-spacing: 0.18em;
+  font-family: var(--ff-mono) !important;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-3);
   margin-bottom: 1.2rem;
@@ -368,8 +379,8 @@ h1, h2, h3, h4, h5, h6 {
    hero taller instead of clipping it.
    ============================== */
 :root {
-  --ff-display: "Newsreader", "LXGW WenKai TC", Georgia, serif;
-  --ff-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --ff-display: "Lora", "LXGW WenKai TC", Georgia, serif;
+  --ff-ui: "Poppins", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --ff-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --qlog-hero-offset: 3rem;   /* Chirpy's mobile top bar; on desktop the hero runs under the nav */
   --qlog-hero-grain: .07;
@@ -504,31 +515,35 @@ h1, h2, h3, h4, h5, h6 {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.4rem 2.4rem;
+    gap: 0.7rem 0.75rem;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
+  /* Numbered pills; with WebGL2 they turn into liquid glass over the footage (LIQUID GLASS below). */
   a {
     display: inline-flex;
     align-items: baseline;
     gap: 0.45rem;
-    padding: 0.35rem 0;
+    padding: 0.5rem 1.15rem;
     font-family: var(--ff-display);
     font-size: 1.02rem;
-    letter-spacing: 0.08em;
-    color: var(--text-2);
+    letter-spacing: 0.06em;
+    color: var(--text-1);
     text-decoration: none;
-    border: none;
-    transition: color 0.3s var(--ease);
+    border: 1px solid color-mix(in srgb, var(--text-1) 22%, transparent);
+    border-radius: var(--r-pill);
+    transition: color 0.3s var(--ease), border-color 0.3s var(--ease);
 
     &:hover,
     &:focus-visible {
       color: var(--text-1);
-      border: none;
+      border-color: color-mix(in srgb, var(--text-1) 40%, transparent);
     }
   }
+
+  ol.qlog-glassed a { border-color: transparent; }
 
   .qlog-index-no {
     font-family: var(--ff-mono);
@@ -1774,6 +1789,52 @@ a[class*="tag"],
 }
 
 /* ==============================
+   LIQUID GLASS
+   assets/js/qlog-glass.js draws buttons as WebGL2 lenses: a capsule distance field, inward convex
+   refraction of what is behind (the hero footage where there is one), RGB dispersion, two-way
+   Fresnel rims, a pointer-following highlight and a soft shadow. Each glass host gets a canvas
+   (.qlog-glass-canvas) under its content and the class .qlog-glassed once drawn; only then do the
+   flat fills and outlines below step aside, so without WebGL2 everything stays as it was.
+   Hover swells, press squashes and the pointer pulls the button slightly (inline transform, spring);
+   reduced motion keeps the light and drops the movement.
+   ============================== */
+.qlog-glass-canvas {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+:is(.btn-hero, .tag-pill, .tag-pill-sm, .post-tag, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, .pagination .page-link, #back-to-top, #sidebar-trigger, #search-trigger).qlog-glassed {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transition: color 0.25s var(--ease), opacity 0.25s var(--ease) !important;
+}
+
+.fp-back.qlog-glassed { padding: 0.55rem 1.2rem; }
+
+/* Chirpy's phone top bar: round glass buttons, kept clear of the screen edge. */
+@media (max-width: 849px) {
+  #sidebar-trigger.qlog-glassed,
+  #search-trigger.qlog-glassed {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    margin: 0 0.6rem;
+    padding: 0;
+    text-decoration: none;
+  }
+}
+.fp-controls:has(.qlog-glassed) {
+  gap: 6px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+
+/* ==============================
    TOP NAVIGATION (desktop, >= 850px)
    Chirpy's sidebar restyled as a quiet bar across the top: the "Qlog" wordmark folds to "Q" once
    the page scrolls, links are soft pills in the system UI font, and over the home hero the bar is
@@ -1846,7 +1907,7 @@ a[class*="tag"],
     ul.nav {
       flex-direction: row;
       flex-wrap: nowrap;
-      gap: 0.45rem;
+      gap: 0.75rem;
       margin: 0;
     }
 
@@ -1896,7 +1957,7 @@ a[class*="tag"],
 
     .sidebar-bottom {
       flex: none;
-      gap: 0.45rem;
+      gap: 0.7rem;
       width: auto !important;
       margin: 0 !important;
       padding: 0 !important;
@@ -1914,7 +1975,7 @@ a[class*="tag"],
       &:hover { background: color-mix(in srgb, currentColor 8%, transparent) !important; }
     }
 
-    .sidebar-social { gap: 0.45rem; }
+    .sidebar-social { gap: 0.7rem; }
 
     /* The text-size control belongs to articles; elsewhere the bar stays quiet. */
     .font-sizer {
@@ -1964,21 +2025,9 @@ a[class*="tag"],
 
   }
 
-  /* Liquid glass (assets/js/qlog-glass.js): a WebGL2 canvas under the bar's content draws each button
-     as a convex lens that refracts what is behind it (the hero footage, its veil and the bar's own
-     tint), with RGB dispersion, Fresnel rims and a soft shadow. z-index -1 keeps it above the bar's
-     background but below the links (#sidebar is fixed with a z-index, so it is its own stacking context).
-     The flat outlines step aside only once the canvas has drawn; without WebGL2 they stay. */
-  #sidebar .qlog-glass-canvas {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
-  html.qlog-glass #sidebar {
+  /* Liquid glass in the bar: see LIQUID GLASS below. Once the canvas has drawn, #sidebar gets
+     .qlog-glassed and the flat outlines step aside. */
+  #sidebar.qlog-glassed {
     ul li.nav-item a.nav-link,
     ul li.nav-item.active a.nav-link,
     .sidebar-bottom #mode-toggle,
@@ -1988,13 +2037,13 @@ a[class*="tag"],
 
       &:hover { border-color: transparent; background: transparent !important; }
     }
-  }
 
-  html.qlog-glass .qlog-nav-search search {
-    border-color: transparent;
-    background: transparent;
+    .qlog-nav-search search {
+      border-color: transparent;
+      background: transparent;
 
-    &:hover { background: transparent; }
+      &:hover { background: transparent; }
+    }
   }
 
   #main-wrapper {
@@ -2021,7 +2070,7 @@ a[class*="tag"],
   #sidebar {
     gap: 0.9rem;
 
-    ul.nav { gap: 0.3rem; }
+    ul.nav { gap: 0.5rem; }
     ul li.nav-item a.nav-link { padding: 0.38rem 0.7rem !important; font-size: 0.85rem !important; }
   }
 }
