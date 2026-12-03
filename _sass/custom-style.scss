@@ -50,6 +50,10 @@
   --fp-coast: #f7f5ef;
   --fp-lived: #964639;
   --fp-visited: #45625a;
+  /* Liquid-glass buttons in the top bar (assets/js/qlog-glass.js reads these). */
+  --qlog-glass-tint: #ffffff;
+  --qlog-glass-rim: #ffffff;
+  --qlog-glass-shadow: rgba(20, 24, 32, 0.22);
 }
 
 /* ==============================
@@ -85,6 +89,9 @@
   --fp-coast: #252d28;
   --fp-lived: #e0a191;
   --fp-visited: #a4c3b7;
+  --qlog-glass-tint: #f0eeea;
+  --qlog-glass-rim: #ffffff;
+  --qlog-glass-shadow: rgba(0, 0, 0, 0.45);
 }
 html[data-mode="dark"] { @include qlog-dark; }
 @media (prefers-color-scheme: dark) {
@@ -1955,6 +1962,39 @@ a[class*="tag"],
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 
+  }
+
+  /* Liquid glass (assets/js/qlog-glass.js): a WebGL2 canvas under the bar's content draws each button
+     as a convex lens that refracts what is behind it (the hero footage, its veil and the bar's own
+     tint), with RGB dispersion, Fresnel rims and a soft shadow. z-index -1 keeps it above the bar's
+     background but below the links (#sidebar is fixed with a z-index, so it is its own stacking context).
+     The flat outlines step aside only once the canvas has drawn; without WebGL2 they stay. */
+  #sidebar .qlog-glass-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  html.qlog-glass #sidebar {
+    ul li.nav-item a.nav-link,
+    ul li.nav-item.active a.nav-link,
+    .sidebar-bottom #mode-toggle,
+    .sidebar-bottom .sidebar-social .sidebar-social-icon {
+      border-color: transparent;
+      background: transparent !important;
+
+      &:hover { border-color: transparent; background: transparent !important; }
+    }
+  }
+
+  html.qlog-glass .qlog-nav-search search {
+    border-color: transparent;
+    background: transparent;
+
+    &:hover { background: transparent; }
   }
 
   #main-wrapper {
