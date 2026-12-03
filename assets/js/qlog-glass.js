@@ -3,9 +3,12 @@
   /* Liquid glass (LIQUID GLASS and TOP NAVIGATION in _sass/custom-style.scss).
      One WebGL2 context, off screen, renders every glass "surface" and copies the result into that
      surface's own 2D canvas, which sits under the surface's content (z-index -1).
-       - A group surface (the top bar, the hero index) holds several buttons plus a liquid droplet that
-         appears on the hovered button, flows to the next one as the pointer moves and fuses with the
-         buttons it touches (smooth-min of their distance fields).
+       - A lens surface (the top bar's tabs, the phone drawer's tabs, the GitHub / X / mode buttons) is
+         a row of plain items on one dim platter (CSS). A single glass lens sits on the current item,
+         or on the one being pressed, and slides from item to item, like a tab bar's selection.
+       - A group surface (the hero index) holds several buttons plus a liquid droplet that appears on
+         the hovered button, flows to the next one as the pointer moves and fuses with the buttons it
+         touches (smooth-min of their distance fields).
        - A solo surface is one button.
      Per pixel: the union distance field of the buttons' capsules, its gradient (central differences),
      a circular-arc convex bevel that bends the view inwards (strongest at the rim) plus a slight overall
@@ -13,7 +16,8 @@
      Schlick Fresnel rims lit from the upper left and (weaker) the lower right, a highlight that follows
      the pointer, and a soft shadow offset downwards. No backdrop blur.
      "Behind" is rebuilt from what the page shows there: the hero's footage (or poster) under its veil,
-     else the nearest opaque background colour, then the bar's own tint for the bar.
+     else the nearest opaque background colour, then (lens surfaces) the translucent layers above it:
+     the bar's tint and the platter.
      Interaction: hover swells the button, the pointer pulls it a little and lights the glass where it
      is, press squashes it; all on springs. Reduced motion keeps the lighting and drops the movement.
      Without WebGL2 nothing here runs and the CSS buttons stay. */
@@ -27,10 +31,12 @@
   var video = document.querySelector('.qlog-hero-video');
 
   var GROUPS = [
-    // #sidebar is the top bar from 850px and Chirpy's slide-in drawer below it; glass in both.
-    { host: '#sidebar', margin: 0, bar: true,
-      items: 'ul.nav a.nav-link, .qlog-nav-search search, .sidebar-bottom #mode-toggle, .sidebar-bottom .sidebar-social-icon',
-      drop: 'ul.nav a.nav-link' },
+    // #sidebar is the top bar from 850px and Chirpy's slide-in drawer below it. The tabs share one
+    // platter; the lens rests on the current page's tab and follows a press (sticky: it stays on the
+    // tab that was clicked while the next page loads).
+    { host: '#sidebar ul.nav', margin: 8, items: 'a.nav-link', lens: true, sticky: true, chrome: true },
+    // GitHub, X and the mode toggle share a platter too; the lens shows only while one is pressed.
+    { host: '#sidebar .sidebar-bottom', margin: 8, items: '#mode-toggle, .sidebar-social-icon', lens: true, chrome: true },
     { host: '.qlog-index ol', margin: 18, items: 'a', drop: 'a' }
   ];
   var SOLO = '.btn-hero, .tag-pill, .tag-pill-sm, .post-tag, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, ' +
@@ -230,6 +236,24 @@
     return palette.bg;
   }
 
+  /* What a lens surface sits on: the first opaque background at or above el (body and html count
+     as the page colour), and the translucent layers above that (the bar's tint, the platter)
+     composited into one straight-alpha colour. opaque says something solid hides the hero. */
+  function stackOf(el) {
+    var layers = [], base = null;
+    for (var node = el; node && node !== root && node !== document.body; node = node.parentElement) {
+      var c = color(getComputedStyle(node).backgroundColor);
+      if (c[3] > 0.97) { base = c; break; }
+      if (c[3] > 0.003) layers.push(c);
+    }
+    var over = [0, 0, 0, 0];
+    for (var i = layers.length - 1; i >= 0; i--) {   // outermost first, the platter last (on top)
+      var l = layers[i], a = l[3] + over[3] * (1 - l[3]);
+      over = [0, 1, 2].map(function (j) { return (l[j] * l[3] + over[j] * over[3] * (1 - l[3])) / a; }).concat(a);
+    }
+    return { base: base || palette.bg, over: over, opaque: !!base };
+  }
+
   function media() {
     if (!video) return null;
     if (video.readyState >= 2 && video.videoWidth) return { el: video, w: video.videoWidth, h: video.videoHeight };
@@ -262,7 +286,7 @@
     st.press += (st.wantPress - st.press) * (reduce.matches ? 1 : 0.35);
     if (Math.abs(st.wantHover - st.hover) < 0.005) st.hover = st.wantHover; else moving = true;
     if (Math.abs(st.wantPress - st.press) < 0.005) st.press = st.wantPress; else moving = true;
-    if (reduce.matches) {
+    if (reduce.matches || st.surface && st.surface.def.lens) {   // on a platter only the lens moves
       if (st.el.style.transform) st.el.style.transform = '';
       return moving;
     }
@@ -301,7 +325,8 @@
     var sf = {
       host: host, def: def, canvas: makeCanvas(host, def.margin), ctx: null, items: items,
       visible: true, dirty: true, glassed: false, pointer: [0, 0, 0], wantPointer: 0,
-      drop: def.drop ? { x: 0, y: 0, w: 0, h: 0, vx: 0, vw: 0, on: 0, target: null, rest: null } : null
+      drop: def.drop || def.lens ? { x: 0, y: 0, w: 0, h: 0, vx: 0, vy: 0, vw: 0, vh: 0, on: 0, press: 0, target: null } : null,
+      chosen: null
     };
     sf.ctx = sf.canvas.getContext('2d');
     surfaces.push(sf);
@@ -312,6 +337,7 @@
     host.addEventListener('pointerleave', function () { sf.wantPointer = 0; items.forEach(function (el) { var st = itemState(el); st.wantHover = 0; st.wantPress = 0; }); if (sf.drop) sf.drop.target = null; touch(); });
     host.addEventListener('pointerdown', function (e) { var el = itemAt(sf, e.target); if (el) { itemState(el).wantPress = 1; touch(); } });
     ['pointerup', 'pointercancel'].forEach(function (type) { host.addEventListener(type, function () { items.forEach(function (el) { itemState(el).wantPress = 0; }); touch(); }); });
+    if (def.sticky) host.addEventListener('click', function (e) { var el = itemAt(sf, e.target); if (el && !e.defaultPrevented) { sf.chosen = el; touch(); } });
     host.addEventListener('focusin', function (e) { var el = itemAt(sf, e.target); if (el && el.matches(':focus-visible')) { itemState(el).wantHover = 1; if (sf.drop) sf.drop.target = el; touch(); } });
     host.addEventListener('focusout', function (e) { var el = itemAt(sf, e.target); if (el) { itemState(el).wantHover = 0; if (sf.drop && sf.drop.target === el) sf.drop.target = null; touch(); } });
     return sf;
@@ -346,24 +372,40 @@
   /* The droplet appears on the button the pointer enters (never from somewhere else along the row),
      flows from button to button as the pointer moves on, and melts away where it is when the pointer
      leaves. */
+  /* A lens surface's lens: on the item being pressed, else the one just clicked (sticky), else the
+     keyboard-focused one, else the current page's tab; none of these and it melts away. */
+  function lensTarget(sf) {
+    var pick = null;
+    sf.items.forEach(function (el) { if (!pick && itemState(el).wantPress) pick = el; });
+    if (!pick && sf.chosen && sf.host.contains(sf.chosen)) pick = sf.chosen;
+    sf.items.forEach(function (el) { if (!pick && el === document.activeElement && el.matches(':focus-visible')) pick = el; });
+    sf.items.forEach(function (el) { if (!pick && el.closest('.nav-item.active')) pick = el; });
+    return pick;
+  }
+
   function stepDrop(sf, rects) {
     var d = sf.drop;
-    var target = d.target && d.target.matches(sf.def.drop) ? d.target : null;
+    var target = sf.def.lens ? lensTarget(sf) : d.target && d.target.matches(sf.def.drop) ? d.target : null;
     var r = target && rects.get(target);
+    var wantPress = target ? itemState(target).press : 0;
+    d.press += (wantPress - d.press) * (reduce.matches ? 1 : 0.3);
+    if (Math.abs(wantPress - d.press) < 0.005) d.press = wantPress;
     if (!r) {
       d.on += (0 - d.on) * (reduce.matches ? 1 : 0.22);
       if (d.on < 0.02) d.on = 0;
       return d.on > 0;
     }
-    if (d.on < 0.02 || reduce.matches) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; }
-    d.y = r[1]; d.h = r[3];
+    if (d.on < 0.02 || reduce.matches) { d.x = r[0]; d.y = r[1]; d.w = r[2]; d.h = r[3]; d.vx = d.vy = d.vw = d.vh = 0; }
     d.vx = d.vx * 0.52 + (r[0] - d.x) * 0.15; d.x += d.vx;
+    d.vy = d.vy * 0.52 + (r[1] - d.y) * 0.15; d.y += d.vy;
     d.vw = d.vw * 0.52 + (r[2] - d.w) * 0.15; d.w += d.vw;
-    var travelling = Math.abs(r[0] - d.x) > 0.3 || Math.abs(d.vx) > 0.05 || Math.abs(r[2] - d.w) > 0.3;
-    if (!travelling) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; }
+    d.vh = d.vh * 0.52 + (r[3] - d.h) * 0.15; d.h += d.vh;
+    var travelling = Math.abs(r[0] - d.x) > 0.3 || Math.abs(r[1] - d.y) > 0.3 || Math.abs(r[2] - d.w) > 0.3 || Math.abs(r[3] - d.h) > 0.3 ||
+      Math.abs(d.vx) > 0.05 || Math.abs(d.vy) > 0.05;
+    if (!travelling) { d.x = r[0]; d.y = r[1]; d.w = r[2]; d.h = r[3]; d.vx = d.vy = d.vw = d.vh = 0; }
     d.on += (1 - d.on) * (reduce.matches ? 1 : 0.2);
     if (d.on > 0.99) d.on = 1;
-    return travelling || d.on < 1;
+    return travelling || d.on < 1 || d.press !== wantPress;
   }
 
   function render(sf) {
@@ -395,18 +437,20 @@
       }
       if (iw < 1 || ih < 1) return;
       rects.set(el, [x, y, iw, ih]);
+      if (sf.def.lens) return;   // only the lens is glass; the items are plain text on the platter
       R.set([x, y, iw, ih], count * 4);
       S.set([st.hover, el.closest('.nav-item.active') ? 1 : 0, el.matches(INK) ? 1 : 0, st.press], count * 4);
       count++;
     });
     if (sf.drop && stepDrop(sf, rects)) moving = true;
+    if (sf.def.lens) S.set([0, 1, 0, sf.drop.press], 0);   // the lens: lit like a selected tab, squashed by a press
     sf.pointer[2] += (sf.wantPointer - sf.pointer[2]) * (reduce.matches ? 1 : 0.18);
     if (Math.abs(sf.wantPointer - sf.pointer[2]) > 0.01) moving = true; else sf.pointer[2] = sf.wantPointer;
 
     var p = palette;
-    var bar = isBar(sf);
-    var base = bar ? p.bg : baseOf(sf.host, !!sf.def.bar);
-    var over = bar ? color(getComputedStyle(sf.host).backgroundColor) : [0, 0, 0, 0];
+    var stack = sf.def.lens ? stackOf(sf.host) : null;
+    var base = stack ? stack.base : baseOf(sf.host, false);
+    var over = stack ? stack.over : [0, 0, 0, 0];
     gl.viewport(0, 0, w, h);
     gl.uniform2f(u.uRes, w, h);
     gl.uniform1f(u.uDpr, dpr);
@@ -416,7 +460,8 @@
     gl.uniform4fv(u.uState, S);
     var d = sf.drop;
     var stretch = d ? Math.min(Math.abs(d.vx) * 0.7, 6) : 0;
-    gl.uniform4f(u.uDrop, d ? d.x - stretch / 2 : 0, d ? d.y + stretch * 0.08 : 0, d ? d.w + stretch : 0, d ? d.h - stretch * 0.16 : 0);
+    var grow = d && sf.def.lens ? d.press * 2 : 0;   // a pressed lens swells a little, like a picked-up knob
+    gl.uniform4f(u.uDrop, d ? d.x - stretch / 2 - grow : 0, d ? d.y + stretch * 0.08 - grow : 0, d ? d.w + stretch + grow * 2 : 0, d ? d.h - stretch * 0.16 + grow * 2 : 0);
     gl.uniform1f(u.uDropOn, d ? d.on : 0);
     gl.uniform1f(u.uDropK, d ? 5 + Math.min(Math.abs(d.vx) * 1.5, 5) : 1);
     gl.uniform3f(u.uPointer, sf.pointer[0], sf.pointer[1], sf.pointer[2]);
@@ -430,7 +475,7 @@
 
     var live = false, m = null;
     var hr = hero && hero.getBoundingClientRect();
-    var overHero = !!hr && hr.top < cr.bottom && hr.bottom > cr.top && hr.left < cr.right && hr.right > cr.left;
+    var overHero = !!hr && !(stack && stack.opaque) && hr.top < cr.bottom && hr.bottom > cr.top && hr.left < cr.right && hr.right > cr.left;
     gl.uniform1i(u.uHero, overHero ? 1 : 0);
     if (overHero) {
       gl.uniform2f(u.uHeroY, hr.top, Math.max(hr.height, 1));
@@ -463,11 +508,10 @@
     if (!sf.glassed) { sf.glassed = true; sf.host.classList.add('qlog-glassed'); }
     sf.dirty = false;
     // The bar rides over the page as it scrolls; anything over the playing clip follows its frames.
-    return moving || live || (bar && overHero);
+    return moving || live || (!!sf.def.chrome && overHero);
   }
 
   function enabled(sf) { return !sf.def.when || sf.def.when(); }
-  function isBar(sf) { return !!sf.def.bar && wide.matches; }
 
   function frame(now) {
     raf = 0;
@@ -489,8 +533,8 @@
     if (!raf) raf = requestAnimationFrame(frame);
   }
   function dirtyAll(ms) { surfaces.forEach(function (sf) { sf.dirty = true; }); kick(ms); }
-  function dirtyHero() { surfaces.forEach(function (sf) { if (sf.def.bar || hero && hero.contains(sf.host)) sf.dirty = true; }); kick(); }
-  function dirtyBar(ms) { surfaces.forEach(function (sf) { if (sf.def.bar) sf.dirty = true; }); kick(ms); }
+  function dirtyHero() { surfaces.forEach(function (sf) { if (sf.def.chrome || hero && hero.contains(sf.host)) sf.dirty = true; }); kick(); }
+  function dirtyBar(ms) { surfaces.forEach(function (sf) { if (sf.def.chrome) sf.dirty = true; }); kick(ms); }
 
   var io = window.IntersectionObserver ? new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
@@ -538,6 +582,8 @@
     sidebar.addEventListener('transitionrun', function () { dirtyBar(700); });
     sidebar.addEventListener('transitionend', function () { dirtyBar(60); });
   }
+  // Back from the page cache: the lens returns to this page's tab.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { surfaces.forEach(function (sf) { sf.chosen = null; }); dirtyAll(); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) dirtyAll(); });
   if (video) ['playing', 'loadeddata', 'seeked'].forEach(function (type) { video.addEventListener(type, dirtyHero); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dirtyAll(); });

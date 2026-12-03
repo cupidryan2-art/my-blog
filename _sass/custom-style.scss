@@ -1837,12 +1837,33 @@ a[class*="tag"],
 /* ==============================
    TOP NAVIGATION (desktop, >= 850px)
    Chirpy's sidebar restyled as a quiet bar across the top: the "Qlog" wordmark folds to "Q" once
-   the page scrolls, links are soft pills in the system UI font, and over the home hero the bar is
-   transparent. CSS only; _layouts/default.html is untouched. assets/js/qlog-sidebar.js moves the
-   search box in, splits the wordmark and sets .qlog-scrolled / .qlog-over-hero on <html>.
-   Below 850px Chirpy's own top bar and slide-in drawer stay exactly as they were.
+   the page scrolls, the tabs sit together on one dim platter (the current one under a glass lens),
+   and over the home hero the bar is transparent. _layouts/default.html is untouched.
+   assets/js/qlog-sidebar.js moves the search box in, splits the wordmark and sets .qlog-scrolled /
+   .qlog-over-hero on <html>. Below 850px it is the phone drawer (PHONE DRAWER below).
    ============================== */
-:root { --qlog-nav-h: 3.9rem; }
+:root {
+  --qlog-nav-h: 3.9rem;
+  /* The dim base the tabs (and the icon buttons) share, like a tab bar's: the current tab carries
+     the glass lens on top of it (assets/js/qlog-glass.js). */
+  --qlog-platter: color-mix(in srgb, var(--bg-alt) 76%, transparent);
+  --qlog-platter-line: color-mix(in srgb, var(--text-1) 9%, transparent);
+  --qlog-tab-dim: 0.66;
+}
+
+/* Tabs and icon buttons on a platter: plain until hovered, the current one lit (a flat fill without
+   WebGL2, the glass lens with it). */
+#sidebar ul.nav,
+#sidebar .sidebar-bottom {
+  background: var(--qlog-platter);
+  box-shadow: inset 0 0 0 1px var(--qlog-platter-line);
+}
+#sidebar ul li.nav-item a.nav-link span { opacity: var(--qlog-tab-dim); transition: opacity 0.25s var(--ease); }
+#sidebar ul li.nav-item a.nav-link:hover span,
+#sidebar ul li.nav-item.active a.nav-link span { opacity: 1; }
+#sidebar ul.nav.qlog-glassed li.nav-item.active a.nav-link,
+#sidebar ul.nav.qlog-glassed li.nav-item a.nav-link:active,
+#sidebar .sidebar-bottom.qlog-glassed :is(#mode-toggle, .sidebar-social-icon):active { background: transparent !important; }
 
 @media (min-width: 850px) {
   :root { --qlog-hero-offset: 0px; }
@@ -1899,7 +1920,8 @@ a[class*="tag"],
     nav {
       flex: 1 1 auto;
       display: flex;
-      justify-content: flex-end;
+      flex-direction: row !important;   // over Bootstrap's .flex-column on Chirpy's <nav>
+      justify-content: flex-start;       // the platter hugs its tabs, right after the wordmark
       width: auto !important;
       min-width: 0;
     }
@@ -1907,8 +1929,12 @@ a[class*="tag"],
     ul.nav {
       flex-direction: row;
       flex-wrap: nowrap;
-      gap: 0.75rem;
+      flex: none;
+      gap: 0.15rem;
+      width: auto !important;
       margin: 0;
+      padding: 0.25rem;
+      border-radius: var(--r-pill);
     }
 
     ul > li:last-child::after { display: none; }
@@ -1921,8 +1947,8 @@ a[class*="tag"],
     }
 
     ul li.nav-item a.nav-link {
-      padding: 0.42rem 1rem !important;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      padding: 0.4rem 1rem !important;
+      border: 0;
       border-radius: var(--r-pill);
       font-family: var(--ff-ui) !important;
       font-size: 0.88rem !important;
@@ -1930,23 +1956,17 @@ a[class*="tag"],
       letter-spacing: 0.01em;
       white-space: nowrap;
       color: currentColor !important;
-      transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease);
+      transition: background-color 0.25s var(--ease);
 
       i { display: none; }
-      span { font-size: 100%; opacity: 0.9; }
+      span { font-size: 100%; }
 
-      &:hover {
-        background: color-mix(in srgb, currentColor 8%, transparent) !important;
-        border-color: color-mix(in srgb, currentColor 34%, transparent);
-      }
+      &:hover { background: color-mix(in srgb, currentColor 7%, transparent) !important; }
     }
 
     ul li.nav-item.active a.nav-link {
-      background: color-mix(in srgb, currentColor 11%, transparent) !important;
-      border-color: color-mix(in srgb, currentColor 30%, transparent);
+      background: color-mix(in srgb, currentColor 12%, transparent) !important;
       font-weight: 500 !important;
-
-      span { opacity: 1; }
     }
 
     .qlog-nav-search {
@@ -1957,25 +1977,28 @@ a[class*="tag"],
 
     .sidebar-bottom {
       flex: none;
-      gap: 0.7rem;
+      gap: 0.1rem;
       width: auto !important;
       margin: 0 !important;
-      padding: 0 !important;
+      padding: 0.25rem !important;
+      border-radius: var(--r-pill);
     }
 
     .sidebar-bottom #mode-toggle,
     .sidebar-bottom .sidebar-social .sidebar-social-icon {
-      width: 2.2rem;
-      height: 2.2rem;
+      width: 2.1rem;
+      height: 2.1rem;
+      margin: 0;
       color: currentColor !important;
       background: transparent !important;
       box-shadow: none !important;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      border: 0;
+      opacity: 0.8;
 
-      &:hover { background: color-mix(in srgb, currentColor 8%, transparent) !important; }
+      &:hover { opacity: 1; background: color-mix(in srgb, currentColor 8%, transparent) !important; }
     }
 
-    .sidebar-social { gap: 0.7rem; }
+    .sidebar-social { gap: 0.1rem; }
 
     /* The text-size control belongs to articles; elsewhere the bar stays quiet. */
     .font-sizer {
@@ -2003,15 +2026,16 @@ a[class*="tag"],
     align-items: center;
     overflow: hidden;
     border-radius: var(--r-pill);
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    background: transparent;
+    border: 0;
+    background: var(--qlog-platter);
+    box-shadow: inset 0 0 0 1px var(--qlog-platter-line);
     color: currentColor;
     transition: width 0.35s var(--ease), background-color 0.25s var(--ease);
 
     i { color: currentColor; opacity: 0.8; }
     #search-input { color: currentColor; font-family: var(--ff-ui); font-size: 0.88rem; }
 
-    &:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    &:hover { background: color-mix(in srgb, var(--text-1) 10%, var(--qlog-platter)); }
     &:focus-within { width: 13rem; }
   }
 
@@ -2023,27 +2047,6 @@ a[class*="tag"],
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 
-  }
-
-  /* Liquid glass in the bar: see LIQUID GLASS below. Once the canvas has drawn, #sidebar gets
-     .qlog-glassed and the flat outlines step aside. */
-  #sidebar.qlog-glassed {
-    ul li.nav-item a.nav-link,
-    ul li.nav-item.active a.nav-link,
-    .sidebar-bottom #mode-toggle,
-    .sidebar-bottom .sidebar-social .sidebar-social-icon {
-      border-color: transparent;
-      background: transparent !important;
-
-      &:hover { border-color: transparent; background: transparent !important; }
-    }
-
-    .qlog-nav-search search {
-      border-color: transparent;
-      background: transparent;
-
-      &:hover { background: transparent; }
-    }
   }
 
   #main-wrapper {
@@ -2070,29 +2073,29 @@ a[class*="tag"],
   #sidebar {
     gap: 0.9rem;
 
-    ul.nav { gap: 0.5rem; }
-    ul li.nav-item a.nav-link { padding: 0.38rem 0.7rem !important; font-size: 0.85rem !important; }
+    ul.nav { gap: 0; }
+    ul li.nav-item a.nav-link { padding: 0.38rem 0.72rem !important; font-size: 0.85rem !important; }
   }
 }
 
 /* ==============================
    PHONE DRAWER (< 850px)
-   Chirpy's slide-in sidebar, restyled to match the desktop bar: no avatar, the Lora wordmark over a
-   mono tagline, the tabs as a column of pills and round buttons for GitHub, X and the mode toggle.
-   With WebGL2 they are liquid glass (assets/js/qlog-glass.js, the same #sidebar surface as the bar).
+   Chirpy's slide-in sidebar, in the bar's language: no avatar, the Lora wordmark over a mono tagline,
+   the tabs as rows on one dim platter with the glass lens on the current one (it slides to a tab as
+   it is pressed), and GitHub, X and the mode toggle on a small platter of their own.
    The slide-in mechanics stay Chirpy's.
    ============================== */
 @media (max-width: 849px) {
   #sidebar {
     align-items: stretch !important;
-    padding: 0 1.25rem;
+    padding: 0 1.1rem;
     background: var(--bg) !important;
 
     #avatar { display: none !important; }
 
     .profile-wrapper {
       margin: 0 !important;
-      padding: 3.25rem 0.5rem 2rem !important;
+      padding: 3.25rem 0.6rem 1.75rem !important;
     }
 
     .site-title {
@@ -2116,9 +2119,13 @@ a[class*="tag"],
     ul.nav {
       display: flex;
       flex-direction: column;
-      gap: 0.7rem;
-      margin-bottom: 2rem;
+      gap: 0.1rem;
+      margin-bottom: 1.5rem;
+      padding: 0.35rem;
+      border-radius: 1.75rem;
     }
+
+    ul > li:last-child::after { display: none; }
 
     ul li.nav-item {
       margin: 0 !important;
@@ -2128,8 +2135,8 @@ a[class*="tag"],
 
     ul li.nav-item a.nav-link {
       justify-content: flex-start;
-      padding: 0.72rem 1.3rem !important;
-      border: 1px solid color-mix(in srgb, var(--text-1) 16%, transparent);
+      padding: 0.7rem 1.15rem !important;
+      border: 0;
       border-radius: var(--r-pill);
       font-family: var(--ff-ui) !important;
       font-size: 0.98rem !important;
@@ -2141,37 +2148,32 @@ a[class*="tag"],
     }
 
     ul li.nav-item.active a.nav-link {
-      background: color-mix(in srgb, var(--text-1) 8%, transparent) !important;
+      background: color-mix(in srgb, var(--text-1) 10%, transparent) !important;
       font-weight: 600 !important;
     }
 
     .sidebar-bottom {
-      gap: 0.75rem;
-      margin-bottom: 2rem !important;
-      padding: 0 0.25rem !important;
+      align-self: flex-start;
+      width: auto !important;
+      gap: 0.15rem;
+      margin: 0 0 2rem !important;
+      padding: 0.3rem !important;
+      border-radius: var(--r-pill);
     }
 
     .sidebar-bottom #mode-toggle,
     .sidebar-bottom .sidebar-social .sidebar-social-icon {
-      width: 2.6rem;
-      height: 2.6rem;
+      width: 2.5rem;
+      height: 2.5rem;
+      margin: 0;
       color: var(--text-1) !important;
       background: transparent !important;
       box-shadow: none !important;
-      border: 1px solid color-mix(in srgb, var(--text-1) 18%, transparent);
+      border: 0;
+      opacity: 0.8;
     }
 
-    .sidebar-social { gap: 0.75rem; }
+    .sidebar-social { gap: 0.15rem; }
     .icon-border { display: none; }
-  }
-
-  #sidebar.qlog-glassed {
-    ul li.nav-item a.nav-link,
-    ul li.nav-item.active a.nav-link,
-    .sidebar-bottom #mode-toggle,
-    .sidebar-bottom .sidebar-social .sidebar-social-icon {
-      border-color: transparent;
-      background: transparent !important;
-    }
   }
 }

@@ -23,34 +23,45 @@ const path = require('node:path');
     assert.equal(await page.locator('.qlog-index a').count(), 5, 'home index entries');
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('qlog-over-hero')), 'bar should be clear over the hero');
     assert.ok(await page.locator('#fsSlider').isHidden(), 'text-size control belongs to articles');
-    // Liquid glass (assets/js/qlog-glass.js): with WebGL2 the canvas must really paint the buttons
-    // (the bar looks different with it hidden); without WebGL2 the flat outlined pills stay.
+    // Liquid glass (assets/js/qlog-glass.js): the tabs share one platter and, with WebGL2, a glass
+    // lens sits on the current tab (the bar looks different with the canvas hidden); without WebGL2
+    // the current tab keeps a flat fill.
     const glass = await page.evaluate(() => ({
       gl2: !!document.createElement('canvas').getContext('webgl2'),
       on: document.documentElement.classList.contains('qlog-glass'),
-      border: getComputedStyle(document.querySelector('#sidebar a.nav-link')).borderTopColor,
+      platter: getComputedStyle(document.querySelector('#sidebar ul.nav')).backgroundColor,
+      active: getComputedStyle(document.querySelector('#sidebar .nav-item.active a.nav-link')).backgroundColor,
     }));
+    assert.ok(!/rgba\(0, 0, 0, 0\)/.test(glass.platter), 'the tabs share a platter: ' + glass.platter);
+    const lens = '#sidebar ul.nav > .qlog-glass-canvas';
     if (glass.gl2) {
-      await page.waitForFunction(() => document.querySelector('#sidebar.qlog-glassed') && Number(document.querySelector('#sidebar .qlog-glass-canvas').dataset.frames) > 0);
+      await page.waitForFunction(sel => document.querySelector('#sidebar ul.nav.qlog-glassed') && Number(document.querySelector(sel).dataset.frames) > 0, lens);
       // The hero index and the intro buttons are glass too.
       await page.waitForFunction(() => document.querySelector('.qlog-index ol.qlog-glassed') && document.querySelectorAll('.btn-hero.qlog-glassed').length === 2);
       const clip = await page.locator('#sidebar a.nav-link').first().evaluate(el => { const r = el.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, width: r.width + 12, height: r.height + 12 }; });
       await page.evaluate(() => { const v = document.querySelector('.qlog-hero-video'); if (v) v.pause(); });
       await page.waitForTimeout(100);
       const withGlass = await page.screenshot({ clip });
-      await page.evaluate(() => { document.querySelector('#sidebar .qlog-glass-canvas').style.visibility = 'hidden'; });
+      await page.evaluate(sel => { document.querySelector(sel).style.visibility = 'hidden'; }, lens);
       const without = await page.screenshot({ clip });
-      await page.evaluate(() => { document.querySelector('#sidebar .qlog-glass-canvas').style.visibility = ''; document.querySelector('.qlog-hero-video').play().catch(() => {}); });
-      assert.ok(!withGlass.equals(without), 'glass canvas should paint the nav buttons');
-      // Interaction: hovering a nav button swells it (spring transform) and redraws the glass.
+      await page.evaluate(sel => { document.querySelector(sel).style.visibility = ''; }, lens);
+      assert.ok(!withGlass.equals(without), 'the glass lens should sit on the current tab');
+      // Interaction: pressing another tab slides the lens there; the tab text itself never moves.
       const link = page.locator('#sidebar a.nav-link').nth(2);
-      const frames = Number(await page.locator('#sidebar .qlog-glass-canvas').getAttribute('data-frames'));
-      await link.hover();
-      await page.waitForFunction(() => /scale/.test(document.querySelectorAll('#sidebar a.nav-link')[2].style.transform));
-      assert.ok(Number(await page.locator('#sidebar .qlog-glass-canvas').getAttribute('data-frames')) > frames, 'hover should redraw the glass');
-      await page.mouse.move(640, 500);
+      const box = await link.boundingBox();
+      const at = { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 };
+      const before = await page.screenshot({ clip: at });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      const pressed = await page.screenshot({ clip: at });
+      assert.ok(!before.equals(pressed), 'pressing a tab should bring the lens to it');
+      assert.equal(await link.evaluate(el => el.style.transform), '', 'tab text stays put on the platter');
+      await page.mouse.move(640, 500);   // leave before releasing: no navigation
+      await page.mouse.up();
+      await page.evaluate(() => { const v = document.querySelector('.qlog-hero-video'); if (v) v.play().catch(() => {}); });
     } else {
-      assert.ok(!glass.on && !/rgba\(0, 0, 0, 0\)/.test(glass.border), 'without WebGL2 the outlined pills should stay: ' + JSON.stringify(glass));
+      assert.ok(!glass.on && !/rgba\(0, 0, 0, 0\)/.test(glass.active), 'without WebGL2 the current tab keeps its fill: ' + JSON.stringify(glass));
     }
     // A short scroll, with the hero still under the bar: the bar must frost so the title cannot show through it.
     await page.mouse.wheel(0, 240);
@@ -82,10 +93,11 @@ const path = require('node:path');
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(origin + '/');
     await page.getByRole('button', { name: 'Sidebar', exact: true }).click();
-    // Phone drawer in the site's style: no avatar, pill tabs; glass when WebGL2 is there.
+    // Phone drawer in the bar's language: no avatar, the tabs on one platter, the lens on the current one.
     assert.equal(await page.locator('#avatar').evaluate(el => getComputedStyle(el).display), 'none', 'drawer hides the avatar');
-    if (glass.gl2) await page.waitForFunction(() => document.getElementById('sidebar').classList.contains('qlog-glassed') && Number(document.querySelector('#sidebar .qlog-glass-canvas').dataset.frames) > 0);
-    else assert.ok(!/rgba\(0, 0, 0, 0\)/.test(await page.locator('#sidebar a.nav-link').first().evaluate(el => getComputedStyle(el).borderTopColor)), 'drawer tabs keep their outline without WebGL2');
+    assert.ok(!/rgba\(0, 0, 0, 0\)/.test(await page.locator('#sidebar ul.nav').evaluate(el => getComputedStyle(el).backgroundColor)), 'drawer tabs share a platter');
+    if (glass.gl2) await page.waitForFunction(sel => document.querySelector('#sidebar ul.nav.qlog-glassed') && Number(document.querySelector(sel).dataset.frames) > 0, lens);
+    else assert.ok(!/rgba\(0, 0, 0, 0\)/.test(await page.locator('#sidebar .nav-item.active a.nav-link').evaluate(el => getComputedStyle(el).backgroundColor)), 'drawer: the current tab keeps its fill without WebGL2');
     await page.getByRole('link', { name: '足迹', exact: true }).click();
     await page.locator('#fpSvgMap').waitFor();
     const map = page.locator('#fpSvgMap');
