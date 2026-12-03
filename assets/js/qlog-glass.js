@@ -263,16 +263,16 @@
       if (st.el.style.transform) st.el.style.transform = '';
       return moving;
     }
-    var swell = st.surface && st.surface.def.drop ? 0.03 : 0.06;   // in a group the droplet does most of the swelling
-    var ts = 1 + swell * st.wantHover - 0.1 * st.wantPress;
+    var swell = st.surface && st.surface.def.drop ? 0.02 : 0.045;   // in a group the droplet does most of the swelling
+    var ts = 1 + swell * st.wantHover - 0.07 * st.wantPress;
     var tx = st.wantHover ? st.pull[0] : 0, ty = st.wantHover ? st.pull[1] : 0;
     // Springs with a little overshoot, like a drop of liquid settling (kept gentle).
-    st.vs = st.vs * 0.6 + (ts - st.s) * 0.2; st.s += st.vs;
-    st.vx = st.vx * 0.6 + (tx - st.x) * 0.16; st.x += st.vx;
-    st.vy = st.vy * 0.6 + (ty - st.y) * 0.16; st.y += st.vy;
+    st.vs = st.vs * 0.5 + (ts - st.s) * 0.2; st.s += st.vs;
+    st.vx = st.vx * 0.5 + (tx - st.x) * 0.16; st.x += st.vx;
+    st.vy = st.vy * 0.5 + (ty - st.y) * 0.16; st.y += st.vy;
     var still = Math.abs(ts - st.s) < 0.001 && Math.abs(st.vs) < 0.001 && Math.abs(tx - st.x) < 0.05 && Math.abs(ty - st.y) < 0.05 && Math.abs(st.vx) < 0.05 && Math.abs(st.vy) < 0.05;
     if (still) { st.s = ts; st.x = tx; st.y = ty; st.vs = st.vx = st.vy = 0; } else moving = true;
-    var stretch = Math.min(Math.abs(st.vx) * 0.012, 0.06);
+    var stretch = Math.min(Math.abs(st.vx) * 0.008, 0.03);
     var sx = st.s * (1 + stretch), sy = st.s * (1 - stretch * 0.6);
     var identity = st.s === 1 && st.x === 0 && st.y === 0 && !stretch;
     st.el.style.transform = identity ? '' : 'translate(' + st.x.toFixed(2) + 'px,' + st.y.toFixed(2) + 'px) scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')';
@@ -326,7 +326,7 @@
       var st = itemState(el), r = el.getBoundingClientRect();
       st.wantHover = 1;
       var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-      st.pull = [Math.max(-5, Math.min(5, dx * 0.14)), Math.max(-3, Math.min(3, dy * 0.18))];
+      st.pull = [Math.max(-3, Math.min(3, dx * 0.1)), Math.max(-2, Math.min(2, dy * 0.12))];
       if (sf.drop) sf.drop.target = el;
     } else if (sf.drop) {
       sf.drop.target = null;
@@ -354,8 +354,8 @@
     }
     if (d.on < 0.02 || reduce.matches) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; }
     d.y = r[1]; d.h = r[3];
-    d.vx = d.vx * 0.62 + (r[0] - d.x) * 0.15; d.x += d.vx;
-    d.vw = d.vw * 0.62 + (r[2] - d.w) * 0.15; d.w += d.vw;
+    d.vx = d.vx * 0.52 + (r[0] - d.x) * 0.15; d.x += d.vx;
+    d.vw = d.vw * 0.52 + (r[2] - d.w) * 0.15; d.w += d.vw;
     var travelling = Math.abs(r[0] - d.x) > 0.3 || Math.abs(d.vx) > 0.05 || Math.abs(r[2] - d.w) > 0.3;
     if (!travelling) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; }
     d.on += (1 - d.on) * (reduce.matches ? 1 : 0.2);
@@ -411,10 +411,10 @@
     gl.uniform4fv(u.uRect, R);
     gl.uniform4fv(u.uState, S);
     var d = sf.drop;
-    var stretch = d ? Math.min(Math.abs(d.vx) * 1.0, 10) : 0;
+    var stretch = d ? Math.min(Math.abs(d.vx) * 0.7, 6) : 0;
     gl.uniform4f(u.uDrop, d ? d.x - stretch / 2 : 0, d ? d.y + stretch * 0.08 : 0, d ? d.w + stretch : 0, d ? d.h - stretch * 0.16 : 0);
     gl.uniform1f(u.uDropOn, d ? d.on : 0);
-    gl.uniform1f(u.uDropK, d ? 6 + Math.min(Math.abs(d.vx) * 2, 8) : 1);
+    gl.uniform1f(u.uDropK, d ? 5 + Math.min(Math.abs(d.vx) * 1.5, 5) : 1);
     gl.uniform3f(u.uPointer, sf.pointer[0], sf.pointer[1], sf.pointer[2]);
     gl.uniform3f(u.uBg, p.bg[0], p.bg[1], p.bg[2]);
     gl.uniform3f(u.uBase, base[0], base[1], base[2]);
