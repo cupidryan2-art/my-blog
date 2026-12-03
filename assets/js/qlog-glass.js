@@ -4,8 +4,8 @@
      One WebGL2 context, off screen, renders every glass "surface" and copies the result into that
      surface's own 2D canvas, which sits under the surface's content (z-index -1).
        - A group surface (the top bar, the hero index) holds several buttons plus a liquid droplet that
-         springs from the active/last button to the hovered one and fuses with the buttons it touches
-         (smooth-min of their distance fields).
+         appears on the hovered button, flows to the next one as the pointer moves and fuses with the
+         buttons it touches (smooth-min of their distance fields).
        - A solo surface is one button.
      Per pixel: the union distance field of the buttons' capsules, its gradient (central differences),
      a circular-arc convex bevel that bends the view inwards (strongest at the rim) plus a slight overall
@@ -266,10 +266,10 @@
     var swell = st.surface && st.surface.def.drop ? 0.03 : 0.06;   // in a group the droplet does most of the swelling
     var ts = 1 + swell * st.wantHover - 0.1 * st.wantPress;
     var tx = st.wantHover ? st.pull[0] : 0, ty = st.wantHover ? st.pull[1] : 0;
-    // Under-damped springs: a small overshoot, like a drop of liquid settling.
-    st.vs = st.vs * 0.7 + (ts - st.s) * 0.2; st.s += st.vs;
-    st.vx = st.vx * 0.7 + (tx - st.x) * 0.16; st.x += st.vx;
-    st.vy = st.vy * 0.7 + (ty - st.y) * 0.16; st.y += st.vy;
+    // Springs with a little overshoot, like a drop of liquid settling (kept gentle).
+    st.vs = st.vs * 0.6 + (ts - st.s) * 0.2; st.s += st.vs;
+    st.vx = st.vx * 0.6 + (tx - st.x) * 0.16; st.x += st.vx;
+    st.vy = st.vy * 0.6 + (ty - st.y) * 0.16; st.y += st.vy;
     var still = Math.abs(ts - st.s) < 0.001 && Math.abs(st.vs) < 0.001 && Math.abs(tx - st.x) < 0.05 && Math.abs(ty - st.y) < 0.05 && Math.abs(st.vx) < 0.05 && Math.abs(st.vy) < 0.05;
     if (still) { st.s = ts; st.x = tx; st.y = ty; st.vs = st.vx = st.vy = 0; } else moving = true;
     var stretch = Math.min(Math.abs(st.vx) * 0.012, 0.06);
@@ -340,35 +340,27 @@
     kick();
   }
 
-  function active(sf) {
-    if (!sf.drop) return null;
-    for (var i = 0; i < sf.items.length; i++) if (sf.items[i].closest('.nav-item.active')) return sf.items[i];
-    return null;
-  }
-
-  /* The droplet: springs to the hovered button, rests (and fades) on the active one. */
+  /* The droplet appears on the button the pointer enters (never from somewhere else along the row),
+     flows from button to button as the pointer moves on, and melts away where it is when the pointer
+     leaves. */
   function stepDrop(sf, rects) {
     var d = sf.drop;
-    var dropItems = sf.items.filter(function (el) { return el.matches(sf.def.drop); });
-    var target = d.target && dropItems.indexOf(d.target) >= 0 ? d.target : null;
-    var to = target || active(sf);
-    var want = target ? 1 : 0;
-    if (!to) { d.on += (0 - d.on) * 0.2; if (d.on < 0.02) d.on = 0; return d.on > 0; }
-    var r = rects.get(to);
-    if (!r) return false;
-    if (d.on < 0.02) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; if (!target) return false; var from = active(sf); if (from && from !== target && rects.get(from)) { d.x = rects.get(from)[0]; d.w = rects.get(from)[2]; } }
-    d.y = r[1]; d.h = r[3];
-    if (reduce.matches) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; }
-    else {
-      d.vx = d.vx * 0.72 + (r[0] - d.x) * 0.14; d.x += d.vx;
-      d.vw = d.vw * 0.72 + (r[2] - d.w) * 0.14; d.w += d.vw;
+    var target = d.target && d.target.matches(sf.def.drop) ? d.target : null;
+    var r = target && rects.get(target);
+    if (!r) {
+      d.on += (0 - d.on) * (reduce.matches ? 1 : 0.22);
+      if (d.on < 0.02) d.on = 0;
+      return d.on > 0;
     }
-    // Heading back to the active button it stays whole, and melts into it on arrival.
+    if (d.on < 0.02 || reduce.matches) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; }
+    d.y = r[1]; d.h = r[3];
+    d.vx = d.vx * 0.62 + (r[0] - d.x) * 0.15; d.x += d.vx;
+    d.vw = d.vw * 0.62 + (r[2] - d.w) * 0.15; d.w += d.vw;
     var travelling = Math.abs(r[0] - d.x) > 0.3 || Math.abs(d.vx) > 0.05 || Math.abs(r[2] - d.w) > 0.3;
-    if (travelling) want = 1;
-    d.on += (want - d.on) * (reduce.matches ? 1 : 0.15);
-    if (!travelling && !target && d.on < 0.02) d.on = 0;
-    return travelling || Math.abs(want - d.on) > 0.01;
+    if (!travelling) { d.x = r[0]; d.w = r[2]; d.vx = d.vw = 0; }
+    d.on += (1 - d.on) * (reduce.matches ? 1 : 0.2);
+    if (d.on > 0.99) d.on = 1;
+    return travelling || d.on < 1;
   }
 
   function render(sf) {
@@ -419,10 +411,10 @@
     gl.uniform4fv(u.uRect, R);
     gl.uniform4fv(u.uState, S);
     var d = sf.drop;
-    var stretch = d ? Math.min(Math.abs(d.vx) * 1.6, 18) : 0;
+    var stretch = d ? Math.min(Math.abs(d.vx) * 1.0, 10) : 0;
     gl.uniform4f(u.uDrop, d ? d.x - stretch / 2 : 0, d ? d.y + stretch * 0.08 : 0, d ? d.w + stretch : 0, d ? d.h - stretch * 0.16 : 0);
     gl.uniform1f(u.uDropOn, d ? d.on : 0);
-    gl.uniform1f(u.uDropK, d ? 7 + Math.min(Math.abs(d.vx) * 4, 15) : 1);
+    gl.uniform1f(u.uDropK, d ? 6 + Math.min(Math.abs(d.vx) * 2, 8) : 1);
     gl.uniform3f(u.uPointer, sf.pointer[0], sf.pointer[1], sf.pointer[2]);
     gl.uniform3f(u.uBg, p.bg[0], p.bg[1], p.bg[2]);
     gl.uniform3f(u.uBase, base[0], base[1], base[2]);
