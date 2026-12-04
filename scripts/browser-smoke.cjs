@@ -203,6 +203,54 @@ const path = require('node:path');
       assert.deepEqual(report.noAlt, [], route + ': img without alt attribute');
       assert.deepEqual(report.noNoopener, [], route + ': target=_blank without noopener');
     }
+    // ---- Spring edition (/spring/, branch style/spring) ----
+    // Layout at 375 / 1280 / a short 1000x490 window in light and dark: no sideways overflow, the hero's
+    // title and index never overlap and stay on screen; then the mode and 中/EN switches and the chapter dock.
+    await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });
+    for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
+      await page.setViewportSize({ width, height });
+      for (const mode of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+        await page.goto(origin + '/spring/');
+        const box = await page.evaluate(() => {
+          const r = s => document.querySelector(s).getBoundingClientRect();
+          const hero = r('#top'), arch = r('#spArch'), foot = r('.sp-hero-foot'), bar = r('#spBar');
+          return { overflow: document.documentElement.scrollWidth - innerWidth, bg: getComputedStyle(document.body).backgroundColor,
+            archTop: arch.top, archBottom: arch.bottom, footTop: foot.top, footBottom: foot.bottom, heroBottom: hero.bottom, barBottom: bar.bottom, ih: innerHeight };
+        });
+        const at = `spring ${width}x${height} ${mode}`;
+        assert.ok(box.overflow <= 0, `${at}: horizontal overflow ${box.overflow}px`);
+        assert.equal(box.bg, mode === 'light' ? 'rgb(244, 241, 234)' : 'rgb(16, 16, 16)', `${at}: page colour`);
+        assert.ok(box.archTop >= box.barBottom - 1 && box.archBottom <= box.footTop + 1, `${at}: arch overlaps the bar or the index ` + JSON.stringify(box));
+        assert.ok(box.footBottom <= Math.min(box.heroBottom, box.ih) + 1, `${at}: hero index cut off ` + JSON.stringify(box));
+        await page.screenshot({ path: path.join(output, `spring-${width}x${height}-${mode}.png`) });
+      }
+    }
+    assert.equal(await page.locator('[data-spring-chapter]').count(), 4, 'spring: four chapters');
+    assert.equal(await page.locator('.sp-chapter .sp-lead-title a').count(), 4, 'spring: every chapter has a lead post');
+    assert.equal(await page.locator('.sp-year li').count(), await page.locator('.sp-hero-lede').evaluate(el => parseInt(el.textContent, 10)), 'spring: the index lists every post');
+    assert.deepEqual(await page.locator('img').evaluateAll(imgs => imgs.filter(i => !i.hasAttribute('alt')).length), 0, 'spring: img without alt');
+    // Mode: shares Chirpy's sessionStorage key.
+    await page.locator('#spMode').click();
+    assert.equal(await page.evaluate(() => [document.documentElement.dataset.mode, sessionStorage.getItem('mode')].join()), 'light,light', 'spring: mode switch');
+    // 中 / EN: shares the default blog's localStorage key and survives a reload.
+    await page.locator('#spLang').click();
+    assert.equal(await page.locator('#essays h2').innerText(), 'Essays');
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'spring: EN is remembered');
+    assert.equal(await page.locator('#notes h2').innerText(), 'Notes');
+    await page.locator('#spLang').click();
+    assert.equal(await page.locator('#essays h2').innerText(), '随笔');
+    // Dock: hidden over the hero, names the chapter in view, its list fits a short window and closes on Escape.
+    assert.ok(await page.locator('#spDock').evaluate(el => el.classList.contains('is-away')), 'spring: dock stays off the hero');
+    await page.locator('#music').evaluate(el => el.scrollIntoView());
+    await page.waitForFunction(() => document.getElementById('spDockLabel').textContent === '音乐');
+    await page.locator('#spDockBtn').click();
+    const list = await page.locator('#spDockList').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, ih: innerHeight }; });
+    assert.ok(list.top >= 0 && list.bottom <= list.ih, 'spring: dock list fits the window ' + JSON.stringify(list));
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('#spDockList').isHidden(), 'spring: Escape closes the dock list');
+    await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });
     assert.deepEqual(errors, [], 'First-party production page errors');
     console.log('Browser smoke passed: navigation, search, font persistence, pagination, 32 places, locate/clusters/details/images/focus, zoom, TOC and 9 visual variants.');
   } finally { await browser.close(); }

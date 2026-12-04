@@ -1,0 +1,183 @@
+---
+layout: spring/base
+---
+{%- comment -%}
+  Spring edition home: an arched title over a grain field, then one chapter per entry of page.spring_chapters
+  (full-bleed cover, the chapter's newest post as the lead, the rest in a grid), an index of every post by year,
+  and a floating chapter dock. Posts open on their usual page (this edition has no per-post copies).
+  UI strings: Chinese in the markup, English in data-en (swapped by assets/spring/spring.js).
+{%- endcomment -%}
+{%- assign chapters = page.spring_chapters -%}
+{%- assign claimed = "" | split: "" -%}
+{%- for c in chapters -%}{%- assign claimed = claimed | concat: c.categories -%}{%- endfor -%}
+{%- assign total = site.posts | size -%}
+<header class="sp-bar" id="spBar">
+  <a class="sp-brand" href="{{ '/spring/' | relative_url }}" aria-label="Qlog Editions · Spring ’26">
+    <svg class="sp-brand-mark" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5c2.2 3 2.2 6 0 9-2.2-3-2.2-6 0-9Zm0 9c3.4-1.6 6.4-1.2 8.5.8-3 2-6 2-8.5-.8Zm0 0c-3.4-1.6-6.4-1.2-8.5.8 3 2 6 2 8.5-.8Zm0 0v8"/></svg>
+    <b>Qlog Editions</b><span>Spring ’26</span>
+  </a>
+  <nav class="sp-bar-nav" aria-label="版块" data-en-label="Sections">
+    <a href="#spChapters" data-en="Chapters">章节</a>
+    <a href="#archive" data-en="Index">索引</a>
+  </nav>
+  <div class="sp-bar-tools">
+    <button class="sp-icon-btn" id="spLang" type="button" aria-label="Switch to English" data-en-label="切换到中文"><span aria-hidden="true" data-en="中">EN</span></button>
+    <button class="sp-icon-btn" id="spMode" type="button" aria-label="切换深浅色" data-en-label="Toggle light / dark">
+      <svg class="sp-i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      <svg class="sp-i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    </button>
+    <a class="sp-pill" href="{{ '/' | relative_url }}" data-en="Classic blog">回到博客</a>
+  </div>
+</header>
+
+<main id="spMain">
+  <section class="sp-hero" id="top" aria-labelledby="spTitle">
+    <div class="sp-sky" aria-hidden="true"></div>
+    <canvas class="sp-grain" id="spGrain" aria-hidden="true"></canvas>
+    <h1 class="sp-sr" id="spTitle">Qlog · Spring ’26</h1>
+    <div class="sp-arch-wrap" aria-hidden="true">
+      <svg class="sp-arch" id="spArch" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <path id="spArcTop" d="M 90 250 Q 500 -10 910 250"/>
+        </defs>
+        <text class="sp-arch-word"><textPath href="#spArcTop" startOffset="50%" text-anchor="middle">Springtime</textPath></text>
+        <g class="sp-arch-reflect" transform="translate(0 500) scale(1 -1)">
+          <text class="sp-arch-word"><textPath href="#spArcTop" startOffset="50%" text-anchor="middle">Springtime</textPath></text>
+        </g>
+      </svg>
+    </div>
+    <div class="sp-hero-foot">
+      <p class="sp-hero-lede">
+        <span data-en="{{ total }} pieces of writing,">{{ total }} 篇文字，</span><br>
+        <span data-en="for every change of season">写给每一次换季</span>
+      </p>
+      <ul class="sp-hero-index" aria-label="目录" data-en-label="Contents">
+        {%- for c in chapters %}
+        <li><a href="#{{ c.id }}" data-en="{{ c.en }}">{{ c.zh }}</a></li>
+        {%- endfor %}
+        <li><a href="#archive" data-en="Index">索引</a></li>
+        <li><a href="{{ '/footprint/' | relative_url }}" data-en="Footprints">足迹</a></li>
+        <li><a href="{{ '/about/' | relative_url }}" data-en="About">关于</a></li>
+        <li><a href="{{ '/links/' | relative_url }}" data-en="Links">友链</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <div id="spChapters">
+  {%- for c in chapters %}
+    {%- assign list = "" | split: "" -%}
+    {%- for post in site.posts -%}
+      {%- assign hit = false -%}
+      {%- assign orphan = true -%}
+      {%- for cat in post.categories -%}
+        {%- if c.categories contains cat -%}{%- assign hit = true -%}{%- endif -%}
+        {%- if claimed contains cat -%}{%- assign orphan = false -%}{%- endif -%}
+      {%- endfor -%}
+      {%- if c.rest and orphan -%}{%- assign hit = true -%}{%- endif -%}
+      {%- if hit -%}{%- assign list = list | push: post -%}{%- endif -%}
+    {%- endfor -%}
+    {%- if list.size == 0 -%}{%- continue -%}{%- endif -%}
+    {%- assign lead = list.first -%}
+    {%- capture num -%}{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}{%- endcapture %}
+  <section class="sp-chapter" id="{{ c.id }}" data-spring-chapter data-zh="{{ c.zh }}" data-en-name="{{ c.en }}" aria-labelledby="{{ c.id }}-title">
+    <div class="sp-cover{% if c.palette %} sp-cover--{{ c.palette }}{% endif %}">
+      {%- if c.cover %}
+      <img class="sp-cover-img" src="{{ c.cover | relative_url }}" alt="" loading="lazy" decoding="async">
+      {%- endif %}
+      <div class="sp-cover-text">
+        <p class="sp-kicker"><span data-en="Chapter">第</span> {{ num }}<span data-en=""> 章</span></p>
+        <h2 id="{{ c.id }}-title" data-en="{{ c.en }}">{{ c.zh }}</h2>
+        <p class="sp-cover-sub" data-en="{{ c.sub_en }}">{{ c.sub_zh }}</p>
+      </div>
+    </div>
+
+    <div class="sp-lead">
+      <h3 class="sp-lead-title"><a href="{{ lead.url | relative_url }}">{{ lead.title }}</a></h3>
+      <div class="sp-lead-side">
+        <p>{{ lead.description | default: lead.excerpt | strip_html | normalize_whitespace | truncate: 140 }}</p>
+        <a class="sp-link" href="{{ lead.url | relative_url }}" data-en="Read the piece">阅读全文</a>
+      </div>
+    </div>
+
+    <figure class="sp-frame{% if c.palette %} sp-frame--{{ c.palette }}{% endif %}">
+      {%- if c.cover %}
+      <img class="sp-frame-bg" src="{{ c.cover | relative_url }}" alt="" loading="lazy" decoding="async">
+      {%- endif %}
+      <a class="sp-sheet" href="{{ lead.url | relative_url }}">
+        <span class="sp-sheet-meta"><time datetime="{{ lead.date | date_to_xmlschema }}">{{ lead.date | date: "%Y.%m.%d" }}</time>{% for cat in lead.categories %}<span>{{ cat }}</span>{% endfor %}</span>
+        <span class="sp-sheet-title">{{ lead.title }}</span>
+        {%- if lead.math %}
+        {%- assign words = lead.content | strip_html | number_of_words: "cjk" %}
+        <span class="sp-sheet-body"><span data-en="About {{ words }} words, with formulas — read the full derivation in the post.">约 {{ words }} 字，含公式推导——完整内容请在原文中阅读。</span></span>
+        {%- else %}
+        <span class="sp-sheet-body">{{ lead.content | strip_html | normalize_whitespace | truncate: 190 }}</span>
+        {%- endif %}
+        <span class="sp-sheet-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+      </a>
+      <figcaption class="sp-chip"><span data-en="{{ c.en }}">{{ c.zh }}</span><span class="sp-chip-n">{{ list.size }}</span></figcaption>
+    </figure>
+
+    {%- if list.size > 1 %}
+    <ul class="sp-grid">
+      {%- for post in list offset: 1 %}
+      <li>
+        <a class="sp-grid-title" href="{{ post.url | relative_url }}">{{ post.title }}</a>
+        <p>{{ post.description | default: post.excerpt | strip_html | normalize_whitespace | truncate: 96 }}</p>
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+      </li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+  </section>
+  {%- endfor %}
+  </div>
+
+  <section class="sp-index" id="archive" aria-labelledby="archive-title">
+    <div class="sp-lead sp-lead--index">
+      <h2 class="sp-lead-title" id="archive-title" data-en="Everything, by year">全部文字，按年份</h2>
+      <div class="sp-lead-side">
+        <p data-en="Every post on the blog, newest first. Each opens on its usual page.">博客里的每一篇，从新到旧。点开都在原来的页面。</p>
+        <a class="sp-link" href="{{ '/archives/' | relative_url }}" data-en="Classic archive">经典版归档</a>
+      </div>
+    </div>
+    {%- assign years = site.posts | group_by_exp: "p", "p.date | date: '%Y'" %}
+    <div class="sp-years">
+      {%- for y in years %}
+      <div class="sp-year">
+        <h3>{{ y.name }}<span>{{ y.items | size }}</span></h3>
+        <ol>
+          {%- for post in y.items %}
+          <li><a href="{{ post.url | relative_url }}"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%m.%d" }}</time><span>{{ post.title }}</span></a></li>
+          {%- endfor %}
+        </ol>
+      </div>
+      {%- endfor %}
+    </div>
+  </section>
+</main>
+
+<footer class="sp-foot">
+  <p class="sp-foot-mark"><b>Qlog Editions</b> <span>Spring ’26</span></p>
+  <ul>
+    <li><a href="{{ '/' | relative_url }}" data-en="Classic blog">回到博客</a></li>
+    <li><a href="{{ '/footprint/' | relative_url }}" data-en="Footprints">足迹</a></li>
+    <li><a href="{{ '/about/' | relative_url }}" data-en="About">关于</a></li>
+    <li><a href="{{ '/feed.xml' | relative_url }}">RSS</a></li>
+  </ul>
+  <p class="sp-foot-note">© {{ site.time | date: "%Y" }} {{ site.social.name | default: site.title }}</p>
+</footer>
+
+<nav class="sp-dock is-away" id="spDock" aria-label="章节" data-en-label="Chapters">
+  <ol class="sp-dock-list" id="spDockList" hidden>
+    <li><a href="#top" data-en="Cover">封面</a></li>
+    {%- for c in chapters %}
+    <li><a href="#{{ c.id }}" data-en="{{ c.en }}">{{ c.zh }}</a></li>
+    {%- endfor %}
+    <li><a href="#archive" data-en="Index">索引</a></li>
+  </ol>
+  <button class="sp-dock-btn" id="spDockBtn" type="button" aria-expanded="false" aria-controls="spDockList">
+    <span class="sp-dock-label" id="spDockLabel" data-en="Cover">封面</span>
+    <span class="sp-dock-burger" aria-hidden="true"><i></i><i></i></span>
+    <span class="sp-sr" data-en="Open chapter list">打开章节列表</span>
+  </button>
+</nav>
