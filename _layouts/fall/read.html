@@ -1,0 +1,127 @@
+{%- comment -%}
+  Fall '26 reading page (/fall/read/?p=<slug>). Jekyll makes one page per post only with a plugin, so this one page
+  carries every post's rendered content in an inert <template> (images and scripts stay idle until used);
+  assets/fall/read.js picks the one named by ?p=, clones it in and draws its stage: the post node, its sections and
+  paragraphs, its chapter and neighbours. <slug> is the last segment of the post's default URL.
+  Without the script (or without ?p=) the page is a shelf of every post.
+{%- endcomment -%}
+{%- include origin-type.html -%}
+{%- assign groups = site.posts | group_by_exp: "p", "p.categories | first" | sort: "size" | reverse -%}
+{%- assign latest = site.posts | first -%}
+{%- assign read_base = '/fall/read/' | relative_url -%}
+{%- capture asset_from %}src="/assets/{% endcapture -%}
+{%- capture asset_to %}src="{{ '/assets/' | relative_url }}{% endcapture -%}
+<!DOCTYPE html>
+<html lang="zh-CN" class="fl fl-read-page">
+<head>
+  {% include fall/head.html %}
+  <script>if(/[?&]p=[^&]/.test(location.search))document.documentElement.classList.add('fl-want')</script>
+  {% include fall/read-style.html %}
+  <script defer src="{{ '/assets/fall/read.js' | relative_url }}"></script>
+</head>
+<body>
+<canvas id="flStage" class="fl-stage" aria-hidden="true"></canvas>
+<a class="fl-skip" href="#fl-main"><span class="zh">跳到正文</span><span class="en">Skip to content</span></a>
+
+{% include fall/bar.html %}
+<div class="fl-progress" aria-hidden="true"><i id="flProgress"></i></div>
+
+<main id="fl-main" class="fl-read">
+  <div id="flReader" class="fl-reader" data-mathjax-config="{{ '/assets/js/data/mathjax.js' | relative_url }}" data-mathjax="{{ site.data.origin[type].mathjax.js | relative_url }}">
+    <section class="fl-shelf" aria-labelledby="fl-shelf-t">
+      <p class="fl-ch-no"><span class="fl-ch-no-n">№ ∞</span><span class="mono"><span class="zh">{{ site.posts | size }} 篇</span><span class="en">{{ site.posts | size }} posts</span></span></p>
+      <h1 class="fl-shelf-title" id="fl-shelf-t"><span class="zh">书架</span><span class="en">Shelf</span></h1>
+      {%- for g in groups %}
+      {%- capture en %}{% include fall/cat-en.html name=g.name %}{% endcapture %}
+      <h2 class="fl-shelf-ch mono"><a href="{{ '/fall/' | relative_url }}#ch-{{ forloop.index }}">№ {% if forloop.index < 10 %}0{% endif %}{{ forloop.index }} · <span class="zh">{{ g.name }}</span><span class="en">{{ en | strip }}</span></a></h2>
+      <ul class="fl-shelf-list">
+        {%- for p in g.items %}
+        {%- assign rk = p.url | split: "/" | last %}
+        <li><a class="fl-card" href="{{ read_base }}?p={{ rk }}"><span class="fl-card-meta mono">{{ p.date | date: "%Y.%m.%d" }}</span><span class="fl-card-title">{{ p.title }}</span></a></li>
+        {%- endfor %}
+      </ul>
+      {%- endfor %}
+    </section>
+  </div>
+</main>
+
+<footer class="fl-foot">
+  <p class="fl-foot-mark">Qlog Editions <i>Fall ’26</i></p>
+  <p class="fl-foot-note"><span class="zh">这是 Qlog 的一种风格。文章与默认版共用，在这里用秋季的样子读。</span><span class="en">One of Qlog’s looks. The posts are shared with the default look and read here in the Fall style.</span></p>
+  <p class="fl-foot-links mono">
+    <a href="{{ '/fall/' | relative_url }}"><span class="zh">← 秋季目录</span><span class="en">← Fall contents</span></a>
+    <a href="#fl-main"><span class="zh">回到顶部 ↑</span><span class="en">Back to top ↑</span></a>
+  </p>
+  <p class="fl-foot-copy mono">© {{ site.time | date: "%Y" }} {{ site.social.name | default: site.title }}</p>
+</footer>
+
+{%- for g in groups %}
+{%- assign ch = forloop.index %}
+{%- assign nch = groups | size %}
+{%- capture en %}{% include fall/cat-en.html name=g.name %}{% endcapture %}
+{%- assign en = en | strip %}
+{%- for p in g.items %}
+{%- assign rk = p.url | split: "/" | last %}
+{%- assign words = p.content | strip_html | number_of_words: "cjk" %}
+{%- assign mins = words | divided_by: 400 | at_least: 1 %}
+{%- assign glyph = p.title | strip | slice: 0 %}
+{%- if p.previous %}{% assign prev_k = p.previous.url | split: "/" | last %}{% else %}{% assign prev_k = "" %}{% endif %}
+{%- if p.next %}{% assign next_k = p.next.url | split: "/" | last %}{% else %}{% assign next_k = "" %}{% endif %}
+<template class="fl-post-tpl" data-key="{{ rk }}" data-read="{{ read_base }}?p={{ rk }}" data-url="{{ p.url | relative_url }}" data-title="{{ p.title | escape }}" data-glyph="{{ glyph | escape }}" data-ch="{{ ch }}" data-chzh="{{ g.name | escape }}" data-chen="{{ en | escape }}" data-date="{{ p.date | date: '%Y-%m-%d' }}" data-prev="{{ prev_k }}" data-next="{{ next_k }}" data-math="{% if p.math %}true{% else %}false{% endif %}">
+  <article class="fl-post" aria-labelledby="fl-post-title">
+    <header class="fl-post-hero" id="fl-post-hero">
+      <div class="fl-post-head">
+        <div class="fl-post-glyph" aria-hidden="true"><span>{{ glyph }}</span></div>
+        <p class="fl-post-kicker">
+          <span class="fl-ch-no-n">№ {% if ch < 10 %}0{% endif %}{{ ch }}</span>
+          <a class="fl-pill mono" href="{{ '/fall/' | relative_url }}#ch-{{ ch }}"><span class="zh">{{ g.name }}</span><span class="en">{{ en }}</span> · {% if ch < 10 %}0{% endif %}{{ ch }}/{% if nch < 10 %}0{% endif %}{{ nch }}</a>
+          {%- if p.url == latest.url %} <span class="fl-pill fl-pill-new mono"><span class="zh">最新</span><span class="en">Latest</span></span>{% endif %}
+        </p>
+        <h1 class="fl-post-title" id="fl-post-title">{{ p.title }}</h1>
+        {%- if p.description %}
+        <p class="fl-post-desc">{{ p.description }}</p>
+        {%- endif %}
+        <p class="fl-post-meta mono"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y.%m.%d" }}</time> · <span class="zh">{{ mins }} 分钟 · {{ words }} 字</span><span class="en">{{ mins }} min · {{ words }} words</span>{% for t in p.tags %} · #{{ t }}{% endfor %}</p>
+        <a class="fl-cta mono" href="#fl-prose" data-fl-start><span class="zh">开始阅读</span><span class="en">Start reading</span> ↓</a>
+      </div>
+      <div class="fl-window" id="flWindow">
+        <p class="fl-window-hint mono" aria-hidden="true"><span class="zh">悬停看段落 · 拖动节点 · 点按跳到那一段</span><span class="en">Hover to read · drag nodes · click to jump there</span></p>
+      </div>
+    </header>
+    <div class="fl-post-body">
+      <nav class="fl-toc fl-post-toc mono" aria-label="本文目录 / In this post" hidden><ol></ol></nav>
+      <div class="fl-prose" id="fl-prose">
+        {{ p.content | replace: asset_from, asset_to }}
+      </div>
+    </div>
+    <footer class="fl-post-end">
+      <p class="fl-post-fin" aria-hidden="true"><span class="fl-marquee-star">✳</span> <i>Fin.</i></p>
+      <nav class="fl-pager" aria-label="上一篇和下一篇 / Previous and next">
+        {%- if p.previous %}
+        {%- assign q = p.previous %}
+        <a class="fl-card fl-pager-card" href="{{ read_base }}?p={{ prev_k }}" rel="prev">
+          <span class="fl-card-meta mono">← <span class="zh">上一篇</span><span class="en">Previous</span> · {{ q.date | date: "%Y.%m.%d" }}</span>
+          <span class="fl-pager-title">{{ q.title }}</span>
+          <span class="fl-pager-glyph" aria-hidden="true">{{ q.title | strip | slice: 0 }}</span>
+        </a>
+        {%- endif %}
+        {%- if p.next %}
+        {%- assign q = p.next %}
+        <a class="fl-card fl-pager-card fl-pager-next" href="{{ read_base }}?p={{ next_k }}" rel="next">
+          <span class="fl-card-meta mono"><span class="zh">下一篇</span><span class="en">Next</span> · {{ q.date | date: "%Y.%m.%d" }} →</span>
+          <span class="fl-pager-title">{{ q.title }}</span>
+          <span class="fl-pager-glyph" aria-hidden="true">{{ q.title | strip | slice: 0 }}</span>
+        </a>
+        {%- endif %}
+      </nav>
+      <p class="fl-post-links mono">
+        <a href="{{ '/fall/' | relative_url }}#ch-{{ ch }}"><span class="zh">↑ 回到第 {{ ch }} 章 · {{ g.name }}</span><span class="en">↑ Back to chapter {{ ch }} · {{ en }}</span></a>
+        <a href="{{ read_base }}"><span class="zh">书架</span><span class="en">Shelf</span></a>
+      </p>
+    </footer>
+  </article>
+</template>
+{%- endfor %}
+{%- endfor %}
+</body>
+</html>

@@ -3,6 +3,7 @@
   One fixed canvas (assets/fall/fall.js) draws the whole stage behind the page: the post graph in the hero window,
   which on scroll opens to the full screen, flies to each chapter's hub and tints the page with the chapter colour.
   The graph is built from the cards below: chapter (first category) → post → its paragraphs (data-frags).
+  Posts open in the Fall reading page (/fall/read/?p=<slug>, _layouts/fall/read.html), not the default look.
   Colours and fonts are CSS variables in _includes/fall/style.html; the page reads fine without the script.
 {%- endcomment -%}
 {%- assign posts = site.posts -%}
@@ -22,49 +23,14 @@
 <!DOCTYPE html>
 <html lang="zh-CN" class="fl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0a22b0">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04106a">
-  <title>{{ page.title }} | {{ site.title }}</title>
-  {% seo title=false %}
-  {%- if site.qlog_noindex %}
-  <meta name="robots" content="noindex,follow">
-  {%- endif %}
-  {% include favicons.html %}
-  <script>(function(d){d.classList.add('fl-js');try{var m=sessionStorage.getItem('mode');if(m==='dark'||m==='light')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('fl-en')}}catch(e){}})(document.documentElement)</script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&amp;family=Instrument+Serif:ital@0;1&amp;family=Martian+Mono:wdth,wght@75..112.5,100..800&amp;family=ZCOOL+QingKe+HuangYou&amp;family=Noto+Serif+SC:wght@400;600&amp;display=swap">
-  {% include fall/style.html %}
+  {% include fall/head.html %}
   <script defer src="{{ '/assets/fall/fall.js' | relative_url }}"></script>
 </head>
 <body>
 <canvas id="flStage" class="fl-stage" aria-hidden="true"></canvas>
 <a class="fl-skip" href="#fl-chapters"><span class="zh">跳到正文</span><span class="en">Skip to content</span></a>
 
-<header class="fl-bar">
-  <a class="fl-brand" href="{{ '/fall/' | relative_url }}">
-    <svg class="fl-logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.2"><path d="M12 12 3.5 5M12 12l8.5-5.5M12 12l-6 9M12 12l7.5 7.5M12 12V2.5"/></g><g fill="currentColor"><rect x="2" y="3.6" width="3" height="3"/><rect x="19.4" y="5" width="3" height="3"/><rect x="4.4" y="19.6" width="3" height="3"/><circle cx="19.8" cy="19.8" r="1.6"/><circle cx="12" cy="2.4" r="1.4"/></g></svg>
-    <span class="fl-brand-name">Qlog Editions</span>
-    <span class="fl-brand-ed">Fall ’26</span>
-  </a>
-  <nav class="fl-bar-nav" aria-label="站点 / Site">
-    <a href="{{ '/' | relative_url }}"><span class="zh">博客</span><span class="en">Blog</span></a>
-    <a href="{{ '/archives/' | relative_url }}"><span class="zh">归档</span><span class="en">Archive</span></a>
-    <a href="{{ '/about/' | relative_url }}"><span class="zh">关于</span><span class="en">About</span></a>
-  </nav>
-  <div class="fl-tools">
-    <button id="flLang" class="fl-tool" type="button" aria-label="Switch to English">
-      <span class="zh" aria-hidden="true">EN</span><span class="en" aria-hidden="true">中</span>
-    </button>
-    <button id="flMode" class="fl-tool" type="button" aria-label="切换深浅色 / Toggle light and dark">
-      <svg class="fl-ico-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-      <svg class="fl-ico-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    </button>
-  </div>
-</header>
+{% include fall/bar.html %}
 
 <main id="fl-main">
   <section class="fl-hero" id="fl-hero" aria-labelledby="fl-title">
@@ -138,7 +104,9 @@
             {%- assign t = part | strip_html | strip_newlines | strip | truncate: 26 %}
             {%- if t.size > 3 %}{% assign frags = frags | push: t %}{% endif %}
           {%- endfor %}
-          {%- capture attrs %}data-url="{{ p.url | relative_url }}" data-title="{{ p.title | escape }}" data-date="{{ p.date | date: '%Y-%m-%d' }}" data-ch="{{ ch }}" data-glyph="{{ glyph | escape }}" data-frags="{{ frags | jsonify | escape }}"{% endcapture %}
+          {%- assign rk = p.url | split: "/" | last %}
+          {%- capture read %}{{ '/fall/read/' | relative_url }}?p={{ rk }}{% endcapture %}
+          {%- capture attrs %}data-url="{{ p.url | relative_url }}" data-read="{{ read }}" data-title="{{ p.title | escape }}" data-date="{{ p.date | date: '%Y-%m-%d' }}" data-ch="{{ ch }}" data-glyph="{{ glyph | escape }}" data-frags="{{ frags | jsonify | escape }}"{% endcapture %}
           {%- if forloop.first %}
           <article class="fl-card fl-feature" {{ attrs }}>
             <div class="fl-feature-main">
@@ -146,7 +114,7 @@
                 <span class="fl-pill"><span class="zh">精选</span><span class="en">Featured</span></span>
                 {%- if p.url == latest.url %} <span class="fl-pill fl-pill-new"><span class="zh">最新</span><span class="en">Latest</span></span>{% endif %}
               </p>
-              <h3 class="fl-card-title"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></h3>
+              <h3 class="fl-card-title"><a href="{{ read }}">{{ p.title }}</a></h3>
               {%- if summary != "" %}<p class="fl-card-text">{{ summary | truncate: 150 }}</p>{% endif %}
               <p class="fl-card-meta mono"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y.%m.%d" }}</time> · <span class="zh">{{ mins }} 分钟 · {{ frags.size }} 段</span><span class="en">{{ mins }} min · {{ frags.size }} paragraphs</span></p>
               <span class="fl-cta mono" aria-hidden="true"><span class="zh">阅读全文</span><span class="en">Read the post</span> →</span>
@@ -160,7 +128,7 @@
             <li>
               <article class="fl-card" {{ attrs }}>
                 <p class="fl-card-meta mono"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y.%m.%d" }}</time> · <span class="zh">{{ mins }} 分钟</span><span class="en">{{ mins }} min</span>{% if p.url == latest.url %} <span class="fl-pill fl-pill-new"><span class="zh">最新</span><span class="en">Latest</span></span>{% endif %}</p>
-                <h3 class="fl-card-title"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></h3>
+                <h3 class="fl-card-title"><a href="{{ read }}">{{ p.title }}</a></h3>
                 {%- if summary != "" %}<p class="fl-card-text">{{ summary | truncate: 96 }}</p>{% endif %}
               </article>
             </li>
@@ -187,7 +155,7 @@
 
 <footer class="fl-foot">
   <p class="fl-foot-mark">Qlog Editions <i>Fall ’26</i></p>
-  <p class="fl-foot-note"><span class="zh">这是 Qlog 的一种风格。文章与默认版共用，点开即是原文。</span><span class="en">One of Qlog’s looks. The posts are shared with the default look; every link opens the original.</span></p>
+  <p class="fl-foot-note"><span class="zh">这是 Qlog 的一种风格。文章与默认版共用，在这里也用秋季的样子读完。</span><span class="en">One of Qlog’s looks. The posts are shared with the default look, and read here in the Fall style too.</span></p>
   <p class="fl-foot-links mono">
     <a href="{{ '/' | relative_url }}"><span class="zh">← 默认风格</span><span class="en">← Default look</span></a>
     <a href="#fl-main"><span class="zh">回到顶部 ↑</span><span class="en">Back to top ↑</span></a>

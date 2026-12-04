@@ -1,0 +1,22 @@
+{%- comment -%} Shared top bar of the Fall '26 pages (brand, site links, 中/EN and mode switches). {%- endcomment -%}
+<header class="fl-bar">
+  <a class="fl-brand" href="{{ '/fall/' | relative_url }}">
+    <svg class="fl-logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.2"><path d="M12 12 3.5 5M12 12l8.5-5.5M12 12l-6 9M12 12l7.5 7.5M12 12V2.5"/></g><g fill="currentColor"><rect x="2" y="3.6" width="3" height="3"/><rect x="19.4" y="5" width="3" height="3"/><rect x="4.4" y="19.6" width="3" height="3"/><circle cx="19.8" cy="19.8" r="1.6"/><circle cx="12" cy="2.4" r="1.4"/></g></svg>
+    <span class="fl-brand-name">Qlog Editions</span>
+    <span class="fl-brand-ed">Fall ’26</span>
+  </a>
+  <nav class="fl-bar-nav" aria-label="站点 / Site">
+    <a href="{{ '/' | relative_url }}"><span class="zh">博客</span><span class="en">Blog</span></a>
+    <a href="{{ '/archives/' | relative_url }}"><span class="zh">归档</span><span class="en">Archive</span></a>
+    <a href="{{ '/about/' | relative_url }}"><span class="zh">关于</span><span class="en">About</span></a>
+  </nav>
+  <div class="fl-tools">
+    <button id="flLang" class="fl-tool" type="button" aria-label="Switch to English">
+      <span class="zh" aria-hidden="true">EN</span><span class="en" aria-hidden="true">中</span>
+    </button>
+    <button id="flMode" class="fl-tool" type="button" aria-label="切换深浅色 / Toggle light and dark">
+      <svg class="fl-ico-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg class="fl-ico-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>

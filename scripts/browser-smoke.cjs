@@ -203,13 +203,19 @@ const path = require('node:path');
     assert.equal(await page.locator('.fl-index a, .fl-toc a').evaluateAll(as => as.filter(a => !document.getElementById(a.getAttribute('href').slice(1))).length), 0, 'fall: chapter links have targets');
     await page.waitForFunction(() => Number(document.getElementById('flStage').dataset.frames) > 5);
     assert.ok(Number(await page.locator('#flStage').getAttribute('data-nodes')) > fallCards + fallChapters, 'fall: graph has hubs, posts and paragraphs');
-    // A post node on the stage is a link: clicking it opens that post.
+    // A post node on the stage is a link: clicking it opens that post in the Fall reading page, not the default look.
     const fallFirst = await page.locator('.fl-card[data-url]').first().getAttribute('data-url');
+    const fallFirstRead = await page.locator('.fl-card[data-url]').first().getAttribute('data-read');
+    const fallFirstTitle = await page.locator('.fl-card[data-url]').first().getAttribute('data-title');
+    assert.equal(await page.locator('.fl-card-title a').first().getAttribute('href'), fallFirstRead, 'fall: card opens the Fall reading page');
     const fallAt = await page.evaluate(url => window.QlogFall.nodeAt(url), fallFirst);
     assert.ok(fallAt && fallAt.x > 0 && fallAt.x < 1280 && fallAt.y > 0 && fallAt.y < 900, 'fall: post node on screen ' + JSON.stringify(fallAt));
     await page.mouse.move(fallAt.x, fallAt.y);
     await page.mouse.click(fallAt.x, fallAt.y);
-    await page.waitForURL(u => u.pathname === new URL(fallFirst, origin + '/').pathname);
+    await page.waitForURL(u => u.pathname.endsWith('/fall/read/') && u.searchParams.get('p'));
+    await page.waitForFunction(() => window.QlogFallRead && Number(document.getElementById('flStage').dataset.frames) > 3);
+    assert.equal(await page.locator('#fl-post-title').innerText(), fallFirstTitle, 'fall read: the clicked post');
+    assert.ok(await page.locator('.fl-prose > *').count() > 0, 'fall read: the post text is on the page');
     await page.goto(origin + '/fall/');
     await page.waitForFunction(() => Number(document.getElementById('flStage').dataset.frames) > 5);
     // Chapters: the title lights up, and the page takes the chapter's colour.
@@ -258,10 +264,67 @@ const path = require('node:path');
         await page.screenshot({ path: path.join(output, `fall-${width}x${height}-${mode}-full.png`), fullPage: true });
       }
     }
+    // Reading page (/fall/read/?p=<slug>): every post renders in the Fall look, with its own stage.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => sessionStorage.removeItem('mode'));
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    const fallReads = await page.locator('.fl-card[data-read]').evaluateAll(cs => cs.map(c => ({ read: c.dataset.read, url: c.dataset.url, title: c.dataset.title, ch: Number(c.dataset.ch) })));
+    assert.equal(fallReads.length, fallCards, 'fall read: every post has a reading page');
+    const fallChLight = ['rgb(10, 34, 176)', 'rgb(112, 0, 169)', 'rgb(178, 0, 91)', 'rgb(176, 52, 0)', 'rgb(0, 99, 46)'];
+    const fallChDark = ['rgb(4, 16, 106)', 'rgb(59, 0, 97)', 'rgb(92, 0, 48)', 'rgb(90, 24, 0)', 'rgb(0, 54, 26)'];
+    const fallAbs = u => new URL(u, origin + '/').href;
+    let fallBest = null;
+    for (const r of fallReads) {
+      await page.goto(fallAbs(r.read));
+      await page.waitForFunction(() => window.QlogFallRead && Number(document.getElementById('flStage').dataset.frames) > 2);
+      const info = await page.evaluate(() => ({ title: document.getElementById('fl-post-title').innerText, lit: document.getElementById('fl-post-title').classList.contains('is-lit'),
+        blocks: window.QlogFallRead.blocks, nodes: window.QlogFallRead.nodes, bg: getComputedStyle(document.body).backgroundColor,
+        imgs: [...document.querySelectorAll('.fl-prose img')].filter(i => !i.closest('.fl-fig')).length,
+        badLinks: [...document.querySelectorAll('.fl-prose a[href*="/posts/"], .fl-pager a, .fl-post-links a')].filter(a => /\/posts\//.test(new URL(a.href).pathname)).length }));
+      assert.deepEqual(info, { title: r.title, lit: true, blocks: info.blocks, nodes: info.nodes, bg: fallChLight[(r.ch - 1) % 5], imgs: 0, badLinks: 0 }, 'fall read: ' + r.read);
+      assert.ok(info.blocks > 0 && info.nodes > info.blocks, 'fall read: stage has the paragraphs ' + r.read);
+      if (!fallBest || info.blocks > fallBest.n) fallBest = { ...r, n: info.blocks };
+    }
+    // The longest post: its contents, a paragraph node that jumps to its paragraph, neighbours that open Fall pages.
+    await page.goto(fallAbs(fallBest.read));
+    await page.waitForFunction(() => window.QlogFallRead && Number(document.getElementById('flStage').dataset.frames) > 2);
+    const fallLeaf = Math.min(4, fallBest.n - 1);
+    const fallLeafAt = await page.evaluate(i => window.QlogFallRead.nodeAt(i), fallLeaf);
+    assert.ok(fallLeafAt && fallLeafAt.x > 0 && fallLeafAt.x < 1280 && fallLeafAt.y > 0 && fallLeafAt.y < 900, 'fall read: paragraph node on screen');
+    await page.mouse.click(fallLeafAt.x, fallLeafAt.y);
+    await page.waitForFunction(() => scrollY > 200 && window.QlogFallRead.current() >= 0);
+    await page.evaluate(() => scrollTo(0, 0));
+    const fallNext = page.locator('.fl-pager-card').first();
+    const fallNextHref = await fallNext.getAttribute('href');
+    assert.match(fallNextHref, /\/fall\/read\/\?p=/, 'fall read: neighbours open Fall pages');
+    for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
+      await page.setViewportSize({ width, height });
+      for (const mode of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+        await page.evaluate(mode => { sessionStorage.setItem('mode', mode); scrollTo(0, 0); }, mode);
+        await page.reload();
+        await page.waitForFunction(() => window.QlogFallRead && Number(document.getElementById('flStage').dataset.frames) > 2);
+        assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), (mode === 'light' ? fallChLight : fallChDark)[(fallBest.ch - 1) % 5], `fall read ${width}x${height} ${mode}: chapter colour`);
+        const fit = await page.evaluate(() => {
+          const vw = document.documentElement.clientWidth;
+          const out = [...document.querySelectorAll('.fl-bar *, .fl-post-head > *, .fl-window, .fl-prose > *, .fl-toc, .fl-pager-card, .fl-foot > *')]
+            .filter(el => el.getClientRects().length && !el.closest('svg') && !el.closest('mjx-container'))
+            .filter(el => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; })
+            .map(el => el.tagName + '.' + el.className);
+          const clipped = [...document.querySelectorAll('.fl-post-title, .fl-pager-title, .fl-bar-nav a, .fl-tool')].filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className);
+          return { scroll: document.documentElement.scrollWidth <= innerWidth, out, clipped, window: document.getElementById('flWindow').getBoundingClientRect().height >= 200 };
+        });
+        assert.deepEqual(fit, { scroll: true, out: [], clipped: [], window: true }, `fall read ${width}x${height} ${mode}: overflow or clipping`);
+        await page.screenshot({ path: path.join(output, `fall-read-${width}x${height}-${mode}.png`) });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.evaluate(() => sessionStorage.removeItem('mode'));
+    await fallNext.click();
+    await page.waitForURL(u => u.pathname.endsWith('/fall/read/') && u.search === new URL(fallAbs(fallNextHref)).search);
+    await page.goto(origin + '/fall/');
     await page.locator('.fl-card-title a').first().click();
-    await page.waitForURL(/\/posts\//);
+    await page.waitForURL(/\/fall\/read\/\?p=/);
     const a11yPages = ['/posts/' + encodeURIComponent('数论') + '/', '/', '/links/', '/about/'];
     for (const route of a11yPages) {
       await page.goto(origin + route);

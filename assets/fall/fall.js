@@ -83,7 +83,7 @@
   var posts = cards.map(function (c) {
     var frags = [];
     try { frags = JSON.parse(c.getAttribute('data-frags') || '[]'); } catch (e) { frags = []; }
-    return { el: c, url: c.getAttribute('data-url'), title: c.getAttribute('data-title'), date: c.getAttribute('data-date'),
+    return { el: c, url: c.getAttribute('data-url'), read: c.getAttribute('data-read'), title: c.getAttribute('data-title'), date: c.getAttribute('data-date'),
       ch: Number(c.getAttribute('data-ch')) - 1, glyph: c.getAttribute('data-glyph') || '·', frags: frags };
   }).filter(function (p) { return p.url && chapters[p.ch]; });
   var latest = posts.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
@@ -311,8 +311,16 @@
   function openNode(n) {
     if (!n) return;
     if (n.type === 'hub') { chapters[n.ch].el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); return; }
-    if (n.post) window.location.href = n.post.url;
+    if (n.post) leave(n.post.read || n.post.url, n.type === 'frag' ? n.parent : n);
   }
+  /* Opening a post: the camera dives into its node while the page fades, then the Fall reading page loads */
+  var leaving = null;
+  function leave(url, n) {
+    if (reduce || !n || !cam) { window.location.href = url; return; }
+    leaving = { node: n, url: url, start: performance.now() };
+    root.classList.add('fl-leaving');
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) { leaving = null; root.classList.remove('fl-leaving'); } });
   stage.addEventListener('pointermove', function (ev) {
     if (drag) {
       if (drag.touch) return;
@@ -342,6 +350,11 @@
   stage.addEventListener('pointerup', function () { endDrag(false); });
   stage.addEventListener('pointercancel', function () { endDrag(true); });
   posts.forEach(function (p) {
+    var link = p.el.querySelector('.fl-card-title a');
+    if (link) link.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); leave(link.href, p.node);
+    });
     p.el.addEventListener('mouseenter', function () { cardHover = p.node; });
     p.el.addEventListener('mouseleave', function () { if (cardHover === p.node) cardHover = null; });
   });
@@ -417,7 +430,12 @@
     var dt = Math.min(64, now - last); last = now; frames++;
     var t = now - start;
     var target = measure();
-    cam = cam && !reduce ? mixCam(cam, target, state.open < 1 ? 0.5 : 0.09) : target;
+    if (leaving) {
+      var u = clamp((now - leaving.start) / 420, 0, 1), ln = leaving.node;
+      target = { x: lerp(target.x, ln.x, easeOut(u)), y: lerp(target.y, ln.y, easeOut(u)), k: target.k * (1 + 3 * easeIO(u)), sx: target.sx, sy: target.sy };
+      if (u >= 1 && !leaving.gone) { leaving.gone = true; window.location.href = leaving.url; }
+    }
+    cam = cam && !reduce ? mixCam(cam, target, leaving ? 0.25 : state.open < 1 ? 0.5 : 0.09) : target;
     applyPage(); markToc();
 
     /* intro: nodes fly out of their parents; then a light live simulation for dragging */
@@ -445,6 +463,7 @@
     if (R.y + R.h > 0 && R.y < vh) drawGraph(t, focusHub, spot, hot);
     ctx.restore();
     drawSignals(now);
+    if (leaving) { ctx.fillStyle = rgba(P.panel, 0.85 * clamp((now - leaving.start) / 420, 0, 1)); ctx.fillRect(0, 0, vw, vh); }
     stage.setAttribute('data-frames', String(frames));
 
     widgets.forEach(function (w) {

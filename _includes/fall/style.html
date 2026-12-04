@@ -58,6 +58,10 @@ html:not(.fl-en) .en, html.fl-en .zh { display: none !important; }
 main { pointer-events: none; }
 main a, main button, main nav, main .fl-card, main .fl-widget, main .fl-ch-head, main .fl-word-sub, main .fl-marquee { pointer-events: auto; }
 
+/* Leaving for another Fall page: the graph flies into the node, the page fades (assets/fall/*.js) */
+@view-transition { navigation: auto; }
+.fl-leaving main, .fl-leaving .fl-foot, .fl-leaving .fl-progress { opacity: 0; transition: opacity .32s ease; }
+
 .fl-skip { position: absolute; left: 12px; top: -60px; z-index: 50; padding: 8px 12px; background: var(--fl-on); color: var(--fl-ink); }
 .fl-skip:focus { top: 8px; }
 
@@ -227,6 +231,6 @@ html:not(.fl-js) .fl-window { background: var(--fl-panel); border: 1px solid var
 }
 @media (prefers-reduced-motion: reduce) {
   .fl-marquee-track { animation: none; }
-  .fl-card, .fl-ch-title { transition: none; }
+  .fl-card, .fl-ch-title, .fl-leaving main, .fl-leaving .fl-foot { transition: none; }
 }
 </style>
