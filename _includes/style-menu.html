@@ -1,0 +1,31 @@
+{%- comment -%}
+  「更多风格 / More styles」: one link per entry in _data/styles.yml (no hard-coded list).
+  On a post (or a style's copy of a post, which carries qlog_post_url) each link opens the same post in that
+  style when the style has per-post pages (`posts:`); otherwise it opens the style's home (`url:`).
+  include.current = id of the style this page belongs to; include.id = element id (unique per page).
+  assets/js/qlog-styles.js turns it into a popover for [data-qlog-styles] triggers.
+{%- endcomment -%}
+{%- assign here_post = page.qlog_post_url -%}
+{%- if here_post == nil and page.collection == 'posts' -%}{%- assign here_post = page.url -%}{%- endif -%}
+<nav class="qlog-styles{% if include.class %} {{ include.class }}{% endif %}" id="{{ include.id | default: 'qlogStyles' }}" aria-label="更多风格" data-en-aria-label="More styles"{% if include.popover %} hidden{% endif %}>
+  <ul>
+    {%- for style in site.data.styles -%}
+    {%- if here_post and style.posts != nil -%}
+      {%- assign href = style.posts | append: here_post -%}
+    {%- else -%}
+      {%- assign href = style.url -%}
+    {%- endif -%}
+    <li>
+      <a href="{{ href | relative_url }}" data-style="{{ style.id }}"{% if style.id == include.current %} aria-current="true"{% endif %}>
+        {%- if include.covers and style.cover -%}
+        {%- comment -%} A background, not an <img>: in the default look Chirpy would wrap an <img> in its own
+        link (a link inside this link) and add the base path a second time. {%- endcomment -%}
+        <span class="qlog-styles-cover" aria-hidden="true" style="background-image: url('{{ style.cover | relative_url }}')"></span>
+        {%- endif -%}
+        <span class="qlog-styles-name" data-en="{{ style.name_en | escape }}">{{ style.name }}</span>
+        <span class="qlog-styles-note" data-en="{{ style.note_en | escape }}">{{ style.note }}</span>
+      </a>
+    </li>
+    {%- endfor -%}
+  </ul>
+</nav>

@@ -203,6 +203,37 @@ const path = require('node:path');
       assert.deepEqual(report.noAlt, [], route + ': img without alt attribute');
       assert.deepEqual(report.noNoopener, [], route + ': target=_blank without noopener');
     }
+    // 更多风格 (from _data/styles.yml) and the Editions look (/editions/, posts copied by _plugins/editions.rb).
+    {
+      const basePath = new URL(origin).pathname.replace(/\/$/, '');
+      const essay = '/posts/' + encodeURIComponent('吴哥窟') + '/';
+      await page.goto(origin + essay);
+      const tab = page.locator('#sidebar a.nav-link[href$="/styles/"]');
+      await tab.click();
+      const styles = await page.locator('#qlogStyles a').evaluateAll(as => as.map(a => [a.dataset.style, new URL(a.href).pathname]));
+      assert.ok(styles.length >= 2 && page.url().endsWith(essay), 'More styles opens a menu in place: ' + JSON.stringify(styles));
+      assert.deepEqual(styles.find(s => s[0] === 'editions'), ['editions', basePath + '/editions' + essay], 'Editions link keeps the post');
+      await page.keyboard.press('Escape');
+      assert.ok(await page.locator('#qlogStyles').isHidden(), 'Esc closes the styles menu');
+      await tab.click();
+      await page.locator('#qlogStyles a[data-style="editions"]').click();
+      await page.waitForURL('**/editions' + essay);
+      assert.equal(await page.locator('link[rel=canonical]').evaluate(l => new URL(l.href).pathname), basePath + essay, 'Editions copy points canonical at the post');
+      assert.equal(await page.locator('.ed-rail-nav a[aria-current]').getAttribute('data-chapter'), 'essays');
+      await page.locator('.ed-bar [data-qlog-styles]').click();
+      await page.locator('#qlogStyles a[data-style="classic"]').click();
+      await page.waitForURL('**' + essay);
+      await page.goto(origin + '/editions/');
+      assert.equal(await page.locator('.ed-chapter').count(), 5, 'Editions: five chapters');
+      assert.ok(await page.locator('.ed-plate').count() >= 4, 'Editions: post rows');
+      await page.locator('#qlogLang').click();
+      assert.equal(await page.locator('.ed-rail-name').first().innerText(), 'Essays', 'Editions: EN labels');
+      await page.locator('#qlogLang').click();
+      assert.equal(await page.locator('.ed-rail-name').first().innerText(), '随笔');
+      await page.evaluate(() => window.scrollTo(0, document.querySelector('.ed-hero').offsetHeight * 0.4));
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(output, 'editions-hero.png') });
+    }
     assert.deepEqual(errors, [], 'First-party production page errors');
     console.log('Browser smoke passed: navigation, search, font persistence, pagination, 32 places, locate/clusters/details/images/focus, zoom, TOC and 9 visual variants.');
   } finally { await browser.close(); }
