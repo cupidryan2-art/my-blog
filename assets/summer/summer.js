@@ -81,24 +81,27 @@
     return letters;
   }
 
-  /* Letter morph: wide and hairline → tall and heavy (Anybody's wdth/wght axes), staggered along the word. */
-  var FINAL = { h: [56, 850], statement: [58, 850] };
+  /* Letter morph: each letter springs up from wide and flat to its tall final shape, staggered along the line.
+     Letters keep their final font; only transform and opacity move, so the GPU composites every frame
+     (no text re-shaping, re-layout or repaint of the extruded glyphs). */
   function morph(m, p) {
+    p = Math.round(p * 1000) / 1000;
     if (m.p === p) return;
     m.p = p;
-    var n = m.letters.length, fin = FINAL[m.kind] || FINAL.h;
+    m.el.classList.toggle('sum-morphing', p > 0 && p < 1);
+    var n = m.letters.length;
     m.letters.forEach(function (l, i) {
       var lp = clamp((p - (n > 1 ? i / (n - 1) : 0) * 0.5) / 0.5, 0, 1);
-      var e = easeOut(lp);
-      l.style.fontStretch = (150 - (150 - fin[0]) * e).toFixed(1) + '%';
-      l.style.fontWeight = Math.round(120 + (fin[1] - 120) * e);
-      l.style.opacity = Math.min(1, lp * 2.4).toFixed(3);
-      l.style.transform = lp >= 1 ? '' : 'translateY(' + ((1 - e) * 0.42).toFixed(3) + 'em)';
+      if (lp >= 1) { l.style.transform = ''; l.style.opacity = ''; return; }
+      var e = easeOut(lp), r = 1 - e;
+      l.style.transform = 'translate3d(0,' + (r * 0.3).toFixed(3) + 'em,0) skewX(' + (r * -14).toFixed(2) + 'deg) scale(' + (1 + r * 0.75).toFixed(3) + ',' + (0.2 + e * 0.8).toFixed(3) + ')';
+      l.style.opacity = Math.min(1, lp * 1.8).toFixed(3);
     });
   }
   var morphs = motion ? $$('[data-morph]').map(function (el) { return { el: el, kind: el.getAttribute('data-morph'), letters: split(el), p: -1 }; }) : [];
   var reader = $$('.sum-article');
   if (motion) reader.forEach(function (a) { var t = a.querySelector('.sum-article-title'); if (t) split(t); });
+  if (motion) $$('.sum-about-title').forEach(split);
 
   /* ---------- scroll-driven scene ---------- */
   var hero = document.querySelector('.sum-hero');
@@ -112,42 +115,52 @@
     last[key] = v;
     el.style.setProperty(name, v);
   }
+  /* Scroll-driven effects follow an eased copy of the scroll position (sy), so a mouse wheel's 100px notches
+     become a continuous glide instead of steps. Native scrolling itself is untouched. */
+  var sy = window.scrollY, lastT = 0;
+  function easeScroll(now) {
+    var y = window.scrollY;
+    if (!motion || Math.abs(y - sy) > window.innerHeight * 2.5) { sy = y; return false; }
+    var dt = lastT ? Math.min(64, now - lastT) : 16.7;
+    lastT = now;
+    sy += (y - sy) * (1 - Math.pow(0.84, dt / 16.7));
+    if (Math.abs(y - sy) < 0.4) { sy = y; return false; }
+    return true;
+  }
+  var statementLines = morphs.filter(function (m) { return m.kind === 'statement'; });
+  var headMorphs = morphs.filter(function (m) { return m.kind !== 'statement'; });
   function update() {
-    var vh = window.innerHeight, y = window.scrollY;
+    var vh = window.innerHeight, y = window.scrollY, lag = y - sy;
+    /* reads first … */
+    var hb = hero && hero.getBoundingClientRect(), heroH = hero ? hero.offsetHeight : 1;
+    var sr = motion && statement ? statement.getBoundingClientRect() : null;
+    var heads = headMorphs.map(function (m) { return m.p === 1 && m.done ? null : m.el.getBoundingClientRect().top + lag; });
+    var tiltTops = tilts.map(function (t) { return t.el.getBoundingClientRect().top + lag; });
+    var max = progressBar ? document.documentElement.scrollHeight - vh : 0;
+    /* … then writes (transforms, opacity and custom properties only) */
     root.classList.toggle('sum-scrolled', y > 12);
     if (hero) {
-      var hb = hero.getBoundingClientRect();
       root.classList.toggle('sum-past-hero', hb.bottom < vh * 0.4);
-      if (motion) setVar(hero, '--hp', clamp(y / (hero.offsetHeight * 0.85), 0, 1).toFixed(4), 'hp');
+      if (motion) setVar(hero, '--hp', clamp(sy / (heroH * 0.85), 0, 1).toFixed(4), 'hp');
       if (y > 8 && root.classList.contains('sum-intro')) { root.classList.remove('sum-intro', 'sum-intro-go'); if (introWait) introWait.splice(0).forEach(function (f) { f(); }); }
     }
-    if (motion && statement) {
-      var sr = statement.getBoundingClientRect();
-      var sp = clamp(-sr.top / Math.max(1, sr.height - vh), 0, 1);
+    if (sr) {
+      var sp = clamp(-(sr.top + lag) / Math.max(1, sr.height - vh), 0, 1);
       setVar(statement, '--sp', sp.toFixed(4), 'sp');
-      morphs.forEach(function (m, i) {
-        if (m.kind !== 'statement') return;
-        var line = morphs.filter(function (x) { return x.kind === 'statement'; }).indexOf(m);
-        morph(m, clamp(sp * 2.1 - line * 0.3, 0, 1));
-      });
+      statementLines.forEach(function (m, line) { morph(m, clamp(sp * 2.1 - line * 0.3, 0, 1)); });
     }
-    morphs.forEach(function (m) {
-      if (m.kind === 'statement') return;
-      var r = m.el.getBoundingClientRect();
-      if (r.bottom < -200 && m.p === 1) return;
-      morph(m, clamp((vh - r.top) / (vh * 0.55), 0, 1));
+    headMorphs.forEach(function (m, i) {
+      if (heads[i] === null) return;
+      morph(m, clamp((vh - heads[i]) / (vh * 0.55), 0, 1));
+      if (m.p === 1 && heads[i] < -vh) m.done = true;
     });
-    tilts.forEach(function (t) {
-      var r = t.el.getBoundingClientRect();
-      var p = easeOut(clamp((vh - r.top) / (vh * 0.62), 0, 1));
+    tilts.forEach(function (t, i) {
+      var p = easeOut(clamp((vh - tiltTops[i]) / (vh * 0.62), 0, 1));
       if (Math.abs(p - t.p) < 0.0005) return;
       t.p = p;
       t.el.style.setProperty('--tp', p.toFixed(4));
     });
-    if (progressBar) {
-      var max = document.documentElement.scrollHeight - vh;
-      setVar(progressBar, '--rp', (max > 0 ? clamp(y / max, 0, 1) : 0).toFixed(4), 'rp');
-    }
+    if (progressBar) setVar(progressBar, '--rp', (max > 0 ? clamp(sy / max, 0, 1) : 0).toFixed(4), 'rp');
     spy();
   }
 
@@ -183,7 +196,13 @@
   }
 
   var ticking = false;
-  function frame() { ticking = false; update(); if (motion && finePointer && easePointer()) request(); }
+  function frame(now) {
+    ticking = false;
+    var gliding = easeScroll(now);
+    update();
+    var pointing = motion && finePointer && easePointer();
+    if (gliding || pointing) request();
+  }
   function request() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
   window.addEventListener('scroll', request, { passive: true });
   window.addEventListener('resize', request);

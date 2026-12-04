@@ -305,6 +305,26 @@ const path = require('node:path');
         if (math) await page.waitForFunction(id => document.querySelector('#' + id + ' mjx-container'), id, { timeout: 20000 });
         assert.ok(await fits(), 'summer reader 375: overflow in ' + id);
       }
+      // The style holds: every in-site link on the Summer pages stays under /summer/ (or is an asset),
+      // except the header's one deliberate switch to the classic style.
+      for (const route of ['', 'read/', 'about/']) {
+        await page.goto(sum + route);
+        const leaks = await page.evaluate(prefix => [...document.querySelectorAll('a[href]')]
+          .filter(a => a.origin === location.origin && !a.closest('.sum-bar'))
+          .map(a => a.pathname).filter(p => !p.startsWith(prefix + '/summer/') && !p.startsWith(prefix + '/assets/')), base);
+        assert.deepEqual(leaks, [], 'summer /' + route + ': links leave the Summer style');
+      }
+      // About renders the About tab's content in the Summer shell, at phone and desktop widths, light and dark.
+      for (const [width, height] of [[375, 812], [1280, 900]]) {
+        await page.setViewportSize({ width, height });
+        for (const mode of ['light', 'dark']) {
+          await page.evaluate(m => sessionStorage.setItem('mode', m), mode);
+          await page.goto(sum + 'about/');
+          assert.ok(await page.locator('.sum-about-body .about-name').isVisible(), 'summer about: content rendered');
+          assert.ok(await fits(), `summer about ${width}x${height} ${mode}: overflow`);
+          await page.screenshot({ path: path.join(output, `summer-about-${width}x${height}-${mode}.png`), fullPage: true });
+        }
+      }
       // Motion on: the intro ends in the still wordmark, counters land on their targets, the hero sinks on scroll,
       // headline letters morph to their final width/weight, and nothing overflows mid-animation.
       for (const [width, height] of [[1280, 900], [375, 812]]) {
@@ -325,9 +345,11 @@ const path = require('node:path');
         await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), st);
         assert.ok(await fits(), `summer motion ${width}: overflow mid-morph`);
         await page.evaluate(() => { const s = document.getElementById('statement'); scrollTo({ top: s.getBoundingClientRect().top + scrollY + s.offsetHeight - innerHeight, behavior: 'instant' }); });
-        await page.waitForFunction(() => [...document.querySelectorAll('#statement .sum-m-l')].every(l => getComputedStyle(l).fontWeight === '850'), null, { timeout: 5000 });
+        // Letters animate with transform/opacity only and settle with no inline transform left.
+        const settled = sel => page.waitForFunction(s => { const ls = [...document.querySelectorAll(s)]; return ls.length && ls.every(l => !l.style.transform && !l.style.opacity && !l.style.fontWeight && !l.style.fontStretch); }, sel, { timeout: 5000 });
+        await settled('#statement .sum-m-l');
         await page.evaluate(() => { const s = document.getElementById('recent'); scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
-        await page.waitForFunction(() => [...document.querySelectorAll('#recentTitle .sum-m-l')].every(l => getComputedStyle(l).fontWeight === '850'), null, { timeout: 5000 });
+        await settled('#recentTitle .sum-m-l');
         assert.ok(await fits(), `summer motion ${width}: overflow in sections`);
         await page.screenshot({ path: path.join(output, `summer-motion-${width}x${height}-dark.png`) });
       }

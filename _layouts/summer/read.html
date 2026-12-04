@@ -24,7 +24,6 @@ layout: summer/base
       {{ post.content | replace: 'src="/assets/', abs_src | replace: '<img ', '<img loading="lazy" decoding="async" ' }}
     </div>
     <footer class="sum-article-foot">
-      <p><a class="sum-pill sum-pill-ghost" href="{{ post.url | relative_url }}"><span data-en="Read in the classic style (with comments)">在经典版阅读（含评论）</span> <span aria-hidden="true">↗</span></a></p>
       <nav class="sum-pager" aria-label="上一篇 / 下一篇" data-en-label="Previous / next post">
         {%- if post.next %}
         <a class="sum-pager-link" href="#p{{ post.next.date | date: '%Y%m%d%H%M' }}" rel="prev"><small data-en="Newer">较新</small><span>{{ post.next.title }}</span></a>
