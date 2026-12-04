@@ -1,0 +1,15 @@
+---
+layout: summer/base
+---
+{%- comment -%}
+  Summer style — About. Renders the About tab's own content (site.tabs, read-only) inside the Summer shell,
+  so the page stays in this style; its about-* classes are restyled in assets/summer/summer.scss.
+{%- endcomment -%}
+{%- assign tab = site.tabs | where: 'url', '/about/' | first -%}
+<main class="sum-reader sum-about-page" id="sumMain">
+  <p class="sum-reader-top"><a class="sum-pill sum-pill-ghost" href="{{ '/summer/' | relative_url }}#about"><span aria-hidden="true">←</span> <span data-en="Back">返回</span></a></p>
+  <h1 class="sum-article-title sum-about-title">About</h1>
+  <div class="sum-about-body">
+    {{ tab.content }}
+  </div>
+</main>

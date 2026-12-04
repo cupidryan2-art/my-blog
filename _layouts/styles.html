@@ -1,0 +1,16 @@
+---
+layout: default
+---
+{%- comment -%}
+  /styles/: the 「更多风格」 tab's own page. With JavaScript the tab opens the same list as a popover
+  (assets/js/qlog-styles.js); this page is what it opens without it, or when linked directly.
+{%- endcomment -%}
+{% include social-links.html %}
+{% include font-sizer.html %}
+
+<div class="qlog-page styles-page">
+  <p class="page-label" data-en="Browse">浏览</p>
+  <h1 class="page-title-editorial" data-en="More styles">更多风格</h1>
+  <p class="styles-lede" data-en="The same posts, dressed differently. Pick one; you can always come back.">同样的文章，换一身衣服。挑一个看看，随时可以换回来。</p>
+  {% include style-menu.html current="classic" id="qlogStylesPage" class="qlog-styles-gallery" covers=true %}
+</div>

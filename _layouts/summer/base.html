@@ -1,0 +1,15 @@
+<!doctype html>
+{%- comment -%}
+  Shell of the Summer style (/summer/). It stands on its own (no Chirpy default/compress layout),
+  reads posts and data only through site.posts / site.data, and keeps everything under the summer namespace.
+{%- endcomment -%}
+<html lang="{{ site.lang | default: 'zh-CN' }}">
+<head>
+{% include summer/head.html %}
+</head>
+<body class="sum-body sum-page-{{ page.summer_page | default: 'home' }}">
+{% include summer/header.html %}
+{{ content }}
+{% include summer/footer.html %}
+</body>
+</html>

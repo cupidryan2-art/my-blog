@@ -1,0 +1,75 @@
+# Editions look (/editions/): the masthead, the chapters, and the paintings they open with.
+# A post goes into the first chapter that lists one of its categories (in the post's own order);
+# a post no chapter claims goes into the chapter marked rest: true. _plugins/editions.rb sorts them.
+title: Qlog 画册
+title_en: Qlog Editions
+issue: 冬季号 · 2026
+issue_en: Winter ’26
+lead: 一年的文字与远方。
+lead_en: A year of writing, and of far-off places.
+
+chapters:
+  - id: essays
+    numeral: I
+    name: 随笔
+    name_en: Essays
+    lead: 雨、夜、春天，和一些走过的地方。
+    lead_en: Rain, nights, spring, and some places I have walked.
+    categories: [随笔, music]
+    rest: true
+
+  - id: reading
+    numeral: II
+    name: 读书
+    name_en: Reading
+    lead: 读过的书与论文，和值得留下的句子。
+    lead_en: Books and papers, and the lines worth keeping.
+    categories: [读书, 论文]
+
+  - id: math
+    numeral: III
+    name: 数理
+    name_en: Mathematics
+    lead: 慢慢想清楚的东西。
+    lead_en: Things worked out slowly.
+    categories: [math]
+
+  - id: places
+    numeral: IV
+    name: 足迹
+    name_en: Footprints
+    lead: 走过的城市，和住过的地方。
+    lead_en: Cities walked through, and places called home.
+    kind: places
+
+  - id: about
+    numeral: V
+    name: 关于
+    name_en: About
+    lead: 写字的人。
+    lead_en: The one writing.
+    kind: about
+
+# Paintings in assets/editions/img/ — The Metropolitan Museum of Art, Open Access (CC0).
+# hero: the landscape behind the opening screen and the two figure groups that fly in over it.
+# Each chapter id: its figure, lifted out of the painting (cut-<name>.webp), and a tiny blurred
+# colour wash of the same painting (wash-<name>.jpg) behind the chapter's night sky.
+hero:
+  ground: andes.jpg
+  left: cut-storm.webp
+  right: cut-vermeer.webp
+art:
+  essays:  { cut: cut-villers.webp,   wash: wash-villers.jpg }
+  reading: { cut: cut-aristotle.webp, wash: wash-aristotle.jpg }
+  math:    { cut: cut-lavoisier.webp, wash: wash-lavoisier.jpg }
+  places:  { cut: cut-moon.webp,      wash: wash-moon.jpg }
+  about:   { cut: cut-rembrandt.webp, wash: wash-rembrandt.jpg }
+credits:
+  - { title: Heart of the Andes, artist: Frederic Edwin Church, year: "1859", source: "https://www.metmuseum.org/art/collection/search/10481" }
+  - { title: The Storm, artist: Pierre-Auguste Cot, year: "1880", source: "https://www.metmuseum.org/art/collection/search/435997" }
+  - { title: Young Woman with a Water Pitcher, artist: Johannes Vermeer, year: "ca. 1662", source: "https://www.metmuseum.org/art/collection/search/437881" }
+  - { title: Marie Joséphine Charlotte du Val d'Ognes, artist: Marie Denise Villers, year: "1801", source: "https://www.metmuseum.org/art/collection/search/437903" }
+  - { title: Aristotle with a Bust of Homer, artist: Rembrandt van Rijn, year: "1653", source: "https://www.metmuseum.org/art/collection/search/437394" }
+  - { title: Antoine Laurent Lavoisier and Marie Anne Lavoisier, artist: Jacques Louis David, year: "1788", source: "https://www.metmuseum.org/art/collection/search/436106" }
+  - { title: Two Men Contemplating the Moon, artist: Caspar David Friedrich, year: "ca. 1825–30", source: "https://www.metmuseum.org/art/collection/search/438417" }
+  - { title: Self-Portrait, artist: Rembrandt van Rijn, year: "1660", source: "https://www.metmuseum.org/art/collection/search/437397" }

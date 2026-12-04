@@ -1,0 +1,38 @@
+---
+layout: summer/base
+---
+{%- comment -%}
+  Summer style — reader. Every post is rendered here from site.posts; assets/summer/summer.js shows the one named
+  by the URL hash (#p<yyyymmddHHMM>, the same formula as _layouts/summer/home.html). Without JS all posts read in sequence.
+  Post bodies are kramdown output: local image paths get the baseurl once (Chirpy does this for the classic pages).
+{%- endcomment -%}
+{%- capture abs_src %}src="{{ site.baseurl }}/assets/{% endcapture -%}
+<div class="sum-progress" aria-hidden="true"></div>
+<main class="sum-reader" id="sumMain">
+  <p class="sum-reader-top"><a class="sum-pill sum-pill-ghost" href="{{ '/summer/' | relative_url }}#all"><span aria-hidden="true">←</span> <span data-en="All posts">全部文章</span></a></p>
+  {%- for post in site.posts %}
+  <article class="sum-article" id="p{{ post.date | date: '%Y%m%d%H%M' }}"{% if post.math %} data-math="true"{% endif %} data-title="{{ post.title | escape }}" aria-labelledby="t{{ post.date | date: '%Y%m%d%H%M' }}">
+    <header class="sum-article-head">
+      <p class="sum-meta">
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y.%m.%d' }}</time>
+        {%- for c in post.categories %}<span class="sum-tag">{{ c }}</span>{% endfor -%}
+      </p>
+      <h1 class="sum-article-title" id="t{{ post.date | date: '%Y%m%d%H%M' }}">{{ post.title }}</h1>
+      {%- if post.description %}<p class="sum-article-desc">{{ post.description }}</p>{% endif %}
+    </header>
+    <div class="sum-prose">
+      {{ post.content | replace: 'src="/assets/', abs_src | replace: '<img ', '<img loading="lazy" decoding="async" ' }}
+    </div>
+    <footer class="sum-article-foot">
+      <nav class="sum-pager" aria-label="上一篇 / 下一篇" data-en-label="Previous / next post">
+        {%- if post.next %}
+        <a class="sum-pager-link" href="#p{{ post.next.date | date: '%Y%m%d%H%M' }}" rel="prev"><small data-en="Newer">较新</small><span>{{ post.next.title }}</span></a>
+        {%- else %}<span></span>{% endif -%}
+        {%- if post.previous %}
+        <a class="sum-pager-link sum-pager-older" href="#p{{ post.previous.date | date: '%Y%m%d%H%M' }}" rel="next"><small data-en="Older">较早</small><span>{{ post.previous.title }}</span></a>
+        {%- endif %}
+      </nav>
+    </footer>
+  </article>
+  {%- endfor %}
+</main>
