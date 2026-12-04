@@ -188,6 +188,61 @@ const path = require('node:path');
     await page.locator('#qlogToc').waitFor({ state: 'visible' });
     assert.ok(await page.locator('#qlogToc a').count() > 3);
     assert.equal(await page.locator('script[src*=twikoo]').count(), 0);
+    // ---- Fall '26 look (/fall/: _layouts/fall, _includes/fall, assets/fall) ----
+    // Every post sits in a numbered chapter and on the graph; the mode and 中/EN switches share the default
+    // look's storage keys; nothing overflows or is clipped at 375, 1280 or a short 1000×490 window, light or dark.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.evaluate(() => sessionStorage.removeItem('mode'));
+    await page.goto(origin + '/fall/');
+    const fallCards = await page.locator('.fl-card[data-url]').count();
+    assert.equal(fallCards, Number(await page.locator('.fl-stat-big').innerText()), 'fall: one card per post');
+    const fallChapters = await page.locator('.fl-ch').count();
+    assert.ok(fallChapters > 0 && fallChapters === await page.locator('.fl-index a').count(), 'fall: index lists every chapter');
+    assert.deepEqual(await page.locator('.fl-index a, .fl-toc a').evaluateAll(as => as.filter(a => !document.getElementById(a.getAttribute('href').slice(1))).length), 0, 'fall: chapter links have targets');
+    await page.waitForFunction(n => document.querySelectorAll('#flGraph .fl-g-node').length === n, fallCards);
+    assert.equal(await page.locator('#flGraph .fl-g-hub').count(), fallChapters, 'fall: a graph hub per chapter');
+    assert.ok(await page.locator('#flCurve .fl-curve-line').count() === 1, 'fall: cumulative curve drawn');
+    const fallScheme = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    await page.locator('#flMode').click();
+    const flipped = fallScheme === 'dark' ? 'light' : 'dark';
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.mode + '|' + sessionStorage.getItem('mode')), flipped + '|' + flipped, 'fall: mode switch');
+    await page.locator('#flLang').click();
+    assert.equal(await page.evaluate(() => document.documentElement.lang + '|' + localStorage.getItem('qlog-lang')), 'en|en', 'fall: EN switch');
+    assert.ok(await page.locator('.fl-ch-title .en').first().isVisible() && await page.locator('.fl-ch-title .zh').first().isHidden(), 'fall: English labels shown');
+    await page.reload();
+    assert.ok(await page.evaluate(() => document.documentElement.classList.contains('fl-en')), 'fall: EN is remembered');
+    await page.locator('#flLang').click();
+    assert.equal(await page.evaluate(() => localStorage.getItem('qlog-lang')), 'zh', 'fall: back to Chinese');
+    for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
+      await page.setViewportSize({ width, height });
+      for (const mode of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+        await page.evaluate(mode => sessionStorage.setItem('mode', mode), mode);
+        await page.reload();
+        await page.waitForFunction(n => document.querySelectorAll('#flGraph .fl-g-node').length === n, fallCards);
+        assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), mode === 'light' ? 'rgb(243, 240, 231)' : 'rgb(10, 26, 114)', `fall ${width}x${height} ${mode}: background`);
+        const fit = await page.evaluate(() => {
+          const vw = document.documentElement.clientWidth;
+          const out = [...document.querySelectorAll('.fl-bar *, .fl-hero, .fl-rail > *, .fl-graph, .fl-figure, .fl-ch-title, .fl-card, .fl-foot > *')]
+            .filter(el => el.getClientRects().length && !el.closest('svg'))
+            .filter(el => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; })
+            .map(el => el.className.baseVal === undefined ? el.className : el.className.baseVal);
+          const clipped = [...document.querySelectorAll('.fl-card-title, .fl-ch-title, .fl-figure-n, .fl-stat-big, .fl-bar-nav a, .fl-tool')]
+            .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className);
+          const hero = document.querySelector('.fl-hero').getBoundingClientRect();
+          const word = [...document.querySelectorAll('.fl-word svg')].find(s => s.getClientRects().length).querySelector('text').getBoundingClientRect();
+          return { scroll: document.documentElement.scrollWidth <= innerWidth, out, clipped,
+            word: word.top >= hero.top - 1 && word.bottom <= hero.bottom + 1 && word.left >= hero.left - 1 && word.right <= hero.right + 1 };
+        });
+        assert.deepEqual(fit, { scroll: true, out: [], clipped: [], word: true }, `fall ${width}x${height} ${mode}: overflow or clipping`);
+        await page.screenshot({ path: path.join(output, `fall-${width}x${height}-${mode}.png`) });
+        await page.screenshot({ path: path.join(output, `fall-${width}x${height}-${mode}-full.png`), fullPage: true });
+      }
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.evaluate(() => sessionStorage.removeItem('mode'));
+    await page.locator('.fl-card-title a').first().click();
+    await page.waitForURL(/\/posts\//);
     const a11yPages = ['/posts/' + encodeURIComponent('数论') + '/', '/', '/links/', '/about/'];
     for (const route of a11yPages) {
       await page.goto(origin + route);
