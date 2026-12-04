@@ -447,11 +447,11 @@ const path = require('node:path');
         assert.ok(await fits(), 'summer reader 375: overflow in ' + id);
       }
       // The style holds: every in-site link on the Summer pages stays under /summer/ (or is an asset),
-      // except the header's one deliberate switch to the classic style.
+      // except the header's one deliberate switch to the classic style and the 更多风格 menu (.qlog-styles).
       for (const route of ['', 'read/', 'about/']) {
         await page.goto(sum + route);
         const leaks = await page.evaluate(prefix => [...document.querySelectorAll('a[href]')]
-          .filter(a => a.origin === location.origin && !a.closest('.sum-bar'))
+          .filter(a => a.origin === location.origin && !a.closest('.sum-bar, .qlog-styles'))
           .map(a => a.pathname).filter(p => !p.startsWith(prefix + '/summer/') && !p.startsWith(prefix + '/assets/')), base);
         assert.deepEqual(leaks, [], 'summer /' + route + ': links leave the Summer style');
       }

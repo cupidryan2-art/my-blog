@@ -2,7 +2,7 @@
   「更多风格 / More styles」: one link per entry in _data/styles.yml (no hard-coded list; _plugins/styles.rb
   keeps only the styles that exist in this build).
   On a post (or a style's copy of a post, which carries qlog_post_url) each link opens the same post in that
-  style: its own copy (`posts:`) or its reader page (`reader:`); otherwise the style's home (`url:`).
+  style: its own copy (`posts:`) or its reader page (`reader:`, `reader_key:`); otherwise the style's home (`url:`).
   include.current = id of the style this page belongs to; include.id = element id (unique per page).
   include.bilingual = print both languages and let CSS pick by <html lang> (for pages that do not run
   assets/js/qlog-lang.js); otherwise the English text rides in data-en as everywhere else.
@@ -18,8 +18,12 @@
     {%- if here_post and style.posts != nil -%}
       {%- assign href = style.posts | append: here_post -%}
     {%- elsif here_doc and style.reader -%}
-      {%- assign stamp = here_doc.date | date: '%Y%m%d%H%M' -%}
-      {%- assign href = style.reader | append: stamp -%}
+      {%- if style.reader_key == 'slug' -%}
+        {%- assign key = here_post | split: '/' | last -%}
+      {%- else -%}
+        {%- assign key = here_doc.date | date: '%Y%m%d%H%M' -%}
+      {%- endif -%}
+      {%- assign href = style.reader | append: key -%}
     {%- else -%}
       {%- assign href = style.url -%}
     {%- endif -%}

@@ -5,8 +5,9 @@
 #   url:    the style's home page.
 #   posts:  where the style keeps its copy of each post, as a prefix put before post.url
 #           ("" = the post itself).
-#   reader: for a style with one reader page for all posts: the link up to the post's id; the post's
-#           date as %Y%m%d%H%M is appended (Summer: /summer/read/#p202512141200).
+#   reader: for a style with one reader page for all posts: the link up to the post's key. The key is
+#           the post's date as %Y%m%d%H%M (Summer: /summer/read/#p202512141200), or with
+#           reader_key: slug the last part of the post's url (Fall: /fall/read/?p=<slug>).
 #           With neither posts nor reader, a post page links to the style's home.
 #   cover:  preview image on /styles/ (optional).
 # Pages under a style's url that have no 「更多风格」 button of their own get a small floating one
@@ -42,6 +43,8 @@
   note: 文章图谱与写作曲线
   note_en: A graph of the posts and a writing curve
   url: /fall/
+  reader: /fall/read/?p=
+  reader_key: slug
 
 - id: editions
   name: 画册
