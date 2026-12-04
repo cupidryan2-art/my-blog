@@ -1,0 +1,31 @@
+{%- comment -%}
+  A post card on the Editions home. The picture is the post's own first local image when it has one,
+  otherwise a detail of the chapter's painting (a different crop for each card).
+{%- endcomment -%}
+{%- assign p = include.post -%}
+{%- assign shot = nil -%}
+{%- if p.content contains '<img' -%}
+  {%- assign after = p.content | split: '<img' -%}
+  {%- assign src = after[1] | split: 'src="' -%}
+  {%- assign src = src[1] | split: '"' | first -%}
+  {%- assign head = src | slice: 0, 8 -%}
+  {%- if head == '/assets/' -%}{%- assign shot = src -%}{%- endif -%}
+{%- endif -%}
+{%- assign i = include.index | default: 1 -%}
+{%- assign fx = i | times: 37 | modulo: 70 | plus: 15 -%}
+{%- assign fy = i | times: 23 | modulo: 55 | plus: 20 -%}
+<article class="ed-post">
+  <a href="{{ '/editions' | append: p.url | relative_url }}">
+    <figure class="ed-post-pic{% unless shot %} ed-post-detail{% endunless %}">
+      {%- if shot -%}
+      <img src="{{ shot | relative_url }}" alt="" loading="lazy" decoding="async">
+      {%- else -%}
+      <img src="{{ '/assets/editions/img/' | append: include.art.file | relative_url }}" alt="" loading="lazy" decoding="async" style="--focus: {{ fx }}% {{ fy }}%">
+      {%- endif -%}
+    </figure>
+    <p class="ed-post-meta"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: '%Y.%m.%d' }}</time></p>
+    <h3 class="ed-post-title">{{ p.title }}</h3>
+    <p class="ed-post-ex">{{ p.description | default: p.excerpt | strip_html | strip_newlines | truncate: 90 }}</p>
+    <span class="ed-read" data-en="Read ↗">阅读 ↗</span>
+  </a>
+</article>

@@ -1,0 +1,110 @@
+---
+layout: editions/base
+---
+{%- comment -%}
+  Editions home (/editions/). Hero: a painting under a framed title card; scrolling turns the painting into a
+  starry engraving (assets/editions/hero.js) while the card's chapter list moves to the left rail
+  (assets/editions/editions.js). Then one section per chapter of _data/editions.yml.
+{%- endcomment -%}
+{%- assign ed = site.data.editions -%}
+{%- assign places = site.data.footprint | sort: "date" | reverse -%}
+{%- assign lived = site.data.footprint | where: "type", "lived" -%}
+{%- assign hero = ed.art.hero -%}
+
+<section class="ed-hero" id="top" aria-labelledby="edTitle">
+  <div class="ed-hero-stage">
+    <div class="ed-hero-art" aria-hidden="true">
+      <img class="ed-hero-img" src="{{ '/assets/editions/img/' | append: hero.file | relative_url }}" alt="" fetchpriority="high" decoding="async" style="--focus: {{ hero.focus }}">
+      <canvas class="ed-hero-fx"></canvas>
+      <div class="ed-hero-stars"></div>
+      <div class="ed-hero-shade"></div>
+    </div>
+
+    <div class="ed-card" id="edCard">
+      <p class="ed-card-sign">Ruijie Qiu</p>
+      <h1 class="ed-card-title" id="edTitle">
+        <span class="ed-card-t1">Qlog</span>
+        <span class="ed-card-t2" data-en="Editions">画册</span>
+        <span class="ed-card-t3" data-en="{{ ed.issue_en | escape }}">{{ ed.issue }}</span>
+      </h1>
+      <p class="ed-card-lead">
+        <span data-en="{{ ed.lead_en | escape }}">{{ ed.lead }}</span><br>
+        <span data-en="{{ site.posts | size }} posts, {{ places | size }} places.">{{ site.posts | size }} 篇文章，{{ places | size }} 个地方。</span>
+      </p>
+      <ol class="ed-card-index">
+        {%- for c in ed.chapters -%}
+        <li><a href="#{{ c.id }}" data-chapter="{{ c.id }}"><span class="ed-card-name" data-en="{{ c.name_en | escape }}">{{ c.name }}</span><span class="ed-card-no">{{ c.numeral }}</span></a></li>
+        {%- endfor -%}
+      </ol>
+    </div>
+
+    <p class="ed-statement" aria-hidden="true">
+      <span data-en="A year, bound as a picture book: essays, reading, mathematics, and far-off places.">把一年装订成一本画册：随笔、读书、数理，和远方。</span>
+    </p>
+    <p class="ed-scroll-cue" aria-hidden="true" data-en="Scroll">向下</p>
+  </div>
+</section>
+
+{%- for c in ed.chapters -%}
+{%- assign art = ed.art[c.id] | default: hero -%}
+<section class="ed-chapter ed-chapter-{{ c.kind | default: 'posts' }}" id="{{ c.id }}" data-chapter="{{ c.id }}" aria-labelledby="ch-{{ c.id }}">
+  <header class="ed-opener">
+    <div class="ed-opener-art" aria-hidden="true">
+      <img src="{{ '/assets/editions/img/' | append: art.file | relative_url }}" alt="" loading="lazy" decoding="async" style="--focus: {{ art.focus }}">
+    </div>
+    <div class="ed-opener-text">
+      <p class="ed-opener-no">{{ c.numeral }}</p>
+      <h2 class="ed-opener-title" id="ch-{{ c.id }}" data-en="{{ c.name_en | escape }}">{{ c.name }}</h2>
+      <p class="ed-opener-lead" data-en="{{ c.lead_en | escape }}">{{ c.lead }}</p>
+    </div>
+  </header>
+
+  <div class="ed-paper">
+    {%- if c.kind == 'places' -%}
+    <div class="ed-stat">
+      <p class="ed-stat-num">{{ places | size }}</p>
+      <p class="ed-stat-label"><span data-en="places">个地方</span><br><span data-en="{{ lived | size }} of them home">其中 {{ lived | size }} 处长居</span></p>
+    </div>
+    <ol class="ed-places">
+      {%- for place in places -%}
+      <li><span class="ed-place-name">{{ place.name }}</span><time>{{ place.date }}</time></li>
+      {%- endfor -%}
+    </ol>
+    <p class="ed-actions"><a class="ed-pill" href="{{ '/footprint/' | relative_url }}" data-en="Open the map ↗">打开足迹地图 ↗</a></p>
+
+    {%- elsif c.kind == 'about' -%}
+    <dl class="ed-about">
+      <div><dt data-en="Study">就读</dt><dd>Xiamen University Malaysia · B.Sc. Data Science</dd></div>
+      <div><dt data-en="Interests">兴趣</dt><dd>AI</dd></div>
+      <div><dt data-en="This site">本站</dt><dd>自娱自乐的网站。</dd></div>
+      <div><dt data-en="Contact">联系</dt><dd>
+        <a href="https://github.com/cupidryan2-art" target="_blank" rel="noopener noreferrer" aria-label="GitHub（在新窗口打开）" data-en-aria-label="GitHub (opens in a new window)">GitHub ↗</a>
+        <a href="https://x.com/cupid1107" target="_blank" rel="noopener noreferrer" aria-label="X（在新窗口打开）" data-en-aria-label="X (opens in a new window)">X ↗</a>
+      </dd></div>
+    </dl>
+    <p class="ed-actions"><a class="ed-pill" href="{{ '/about/' | relative_url }}" data-en="More about me ↗">完整介绍 ↗</a></p>
+
+    {%- else -%}
+    {%- assign posts = site.posts | where: "editions_chapter", c.id -%}
+    <div class="ed-cards">
+      {%- for post in posts limit: 4 -%}
+      {%- include editions/card.html post=post art=art index=forloop.index -%}
+      {%- endfor -%}
+    </div>
+    {%- if posts.size > 4 -%}
+    <ul class="ed-list">
+      {%- for post in posts offset: 4 -%}
+      <li>
+        <a href="{{ '/editions' | append: post.url | relative_url }}">
+          <h3>{{ post.title }}</h3>
+          <p>{{ post.description | default: post.excerpt | strip_html | strip_newlines | truncate: 72 }}</p>
+          <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y.%m.%d' }}</time>
+        </a>
+      </li>
+      {%- endfor -%}
+    </ul>
+    {%- endif -%}
+    {%- endif -%}
+  </div>
+</section>
+{%- endfor -%}
