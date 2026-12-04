@@ -1,0 +1,8 @@
+{%- comment -%}
+  The address of a post inside the Spring edition: /spring<post.url>, if spring/posts/ has a page for it
+  (a page whose spring_post is this post's address); otherwise the post's own page, so a link never breaks.
+  Usage: href="{% include spring/post-href.html post=post %}"
+{%- endcomment -%}
+{%- assign sp_copies = site.pages | map: "spring_post" | compact -%}
+{%- assign sp_plain = include.post.url | url_decode -%}
+{%- if sp_copies contains sp_plain -%}{{ '/spring' | append: include.post.url | relative_url }}{%- else -%}{{ include.post.url | relative_url }}{%- endif -%}

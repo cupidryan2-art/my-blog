@@ -1,0 +1,162 @@
+---
+layout: spring/base
+---
+{%- comment -%}
+  Spring edition home. A fixed canvas (assets/spring/spring-scene.js) paints behind the cover and behind each
+  chapter cover: those sections are see-through "windows" (data-sp-scene), everything else has the page colour.
+  Then one chapter per entry of page.spring_chapters (cover, the newest post as the lead, the rest in a grid),
+  an index of every post by year, and a floating chapter dock. Posts open in this edition too
+  (/spring/posts/<slug>/, _layouts/spring/post.html).
+  Without WebGL2 the windows fall back to CSS skies / photos and the arched SVG title.
+  UI strings: Chinese in the markup, English in data-en (swapped by assets/spring/spring.js).
+{%- endcomment -%}
+{%- assign chapters = page.spring_chapters -%}
+{%- assign claimed = "" | split: "" -%}
+{%- for c in chapters -%}{%- assign claimed = claimed | concat: c.categories -%}{%- endfor -%}
+{%- assign total = site.posts | size -%}
+{% include spring/bar.html %}
+
+<canvas class="sp-canvas" id="spCanvas" data-ring="Springtime|春华" aria-hidden="true"></canvas>
+<main id="spMain">
+  <section class="sp-hero" id="top" data-sp-scene="meadow" aria-labelledby="spTitle">
+    <div class="sp-sky" aria-hidden="true"></div>
+    <h1 class="sp-sr" id="spTitle">Qlog · Spring ’26</h1>
+    <div class="sp-arch-wrap" aria-hidden="true">
+      <svg class="sp-arch" id="spArch" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <path id="spArcTop" d="M 90 250 Q 500 -10 910 250"/>
+        </defs>
+        <text class="sp-arch-word"><textPath href="#spArcTop" startOffset="50%" text-anchor="middle">Springtime</textPath></text>
+        <g class="sp-arch-reflect" transform="translate(0 500) scale(1 -1)">
+          <text class="sp-arch-word"><textPath href="#spArcTop" startOffset="50%" text-anchor="middle">Springtime</textPath></text>
+        </g>
+      </svg>
+    </div>
+    <div class="sp-hero-foot">
+      <p class="sp-hero-lede">
+        <span data-en="{{ total }} pieces of writing,">{{ total }} 篇文字，</span><br>
+        <span data-en="for every change of season">写给每一次换季</span>
+      </p>
+      <ul class="sp-hero-index" aria-label="目录" data-en-label="Contents">
+        {%- for c in chapters %}
+        <li><a href="#{{ c.id }}" data-en="{{ c.en }}">{{ c.zh }}</a></li>
+        {%- endfor %}
+        <li><a href="#archive" data-en="Index">索引</a></li>
+        <li><a href="{{ '/footprint/' | relative_url }}" data-en="Footprints">足迹</a></li>
+        <li><a href="{{ '/about/' | relative_url }}" data-en="About">关于</a></li>
+        <li><a href="{{ '/links/' | relative_url }}" data-en="Links">友链</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <div id="spChapters">
+  {%- for c in chapters %}
+    {%- assign list = "" | split: "" -%}
+    {%- for post in site.posts -%}
+      {%- assign hit = false -%}
+      {%- assign orphan = true -%}
+      {%- for cat in post.categories -%}
+        {%- if c.categories contains cat -%}{%- assign hit = true -%}{%- endif -%}
+        {%- if claimed contains cat -%}{%- assign orphan = false -%}{%- endif -%}
+      {%- endfor -%}
+      {%- if c.rest and orphan -%}{%- assign hit = true -%}{%- endif -%}
+      {%- if hit -%}{%- assign list = list | push: post -%}{%- endif -%}
+    {%- endfor -%}
+    {%- if list.size == 0 -%}{%- continue -%}{%- endif -%}
+    {%- assign lead = list.first -%}
+    {%- capture num -%}{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}{%- endcapture %}
+  <section class="sp-chapter" id="{{ c.id }}" data-spring-chapter data-zh="{{ c.zh }}" data-en-name="{{ c.en }}" aria-labelledby="{{ c.id }}-title">
+    <div class="sp-cover{% if c.palette %} sp-cover--{{ c.palette }}{% endif %}" data-sp-scene="{{ c.scene | default: 'dawn' }}"{% if c.source %} data-sp-src="{{ c.source | relative_url }}"{% endif %}>
+      {%- if c.cover %}
+      <img class="sp-cover-img" src="{{ c.cover | relative_url }}" alt="" loading="lazy" decoding="async">
+      {%- endif %}
+      <div class="sp-cover-text">
+        <p class="sp-kicker"><span data-en="Chapter">第</span> {{ num }}<span data-en=""> 章</span></p>
+        <h2 id="{{ c.id }}-title" data-en="{{ c.en }}">{{ c.zh }}</h2>
+        <p class="sp-cover-sub" data-en="{{ c.sub_en }}">{{ c.sub_zh }}</p>
+      </div>
+    </div>
+
+    <div class="sp-chapter-body">
+    <div class="sp-lead">
+      <h3 class="sp-lead-title"><a href="{% include spring/post-href.html post=lead %}">{{ lead.title }}</a></h3>
+      <div class="sp-lead-side">
+        <p>{{ lead.description | default: lead.excerpt | strip_html | normalize_whitespace | truncate: 140 }}</p>
+        <a class="sp-link" href="{% include spring/post-href.html post=lead %}" data-en="Read the piece">阅读全文</a>
+      </div>
+    </div>
+
+    <figure class="sp-frame{% if c.palette %} sp-frame--{{ c.palette }}{% endif %}">
+      {%- if c.cover %}
+      <img class="sp-frame-bg" src="{{ c.cover | relative_url }}" alt="" loading="lazy" decoding="async">
+      {%- endif %}
+      <a class="sp-sheet" href="{% include spring/post-href.html post=lead %}">
+        <span class="sp-sheet-meta"><time datetime="{{ lead.date | date_to_xmlschema }}">{{ lead.date | date: "%Y.%m.%d" }}</time>{% for cat in lead.categories %}<span>{{ cat }}</span>{% endfor %}</span>
+        <span class="sp-sheet-title">{{ lead.title }}</span>
+        {%- if lead.math %}
+        {%- assign words = lead.content | strip_html | number_of_words: "cjk" %}
+        <span class="sp-sheet-body"><span data-en="About {{ words }} words, with formulas — the full derivation is inside.">约 {{ words }} 字，含公式推导——点开读完整的推导。</span></span>
+        {%- else %}
+        <span class="sp-sheet-body">{{ lead.content | strip_html | normalize_whitespace | truncate: 190 }}</span>
+        {%- endif %}
+        <span class="sp-sheet-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+      </a>
+      <figcaption class="sp-chip"><span data-en="{{ c.en }}">{{ c.zh }}</span><span class="sp-chip-n">{{ list.size }}</span></figcaption>
+    </figure>
+
+    {%- if list.size > 1 %}
+    <ul class="sp-grid">
+      {%- for post in list offset: 1 %}
+      <li>
+        <a class="sp-grid-title" href="{% include spring/post-href.html post=post %}">{{ post.title }}</a>
+        <p>{{ post.description | default: post.excerpt | strip_html | normalize_whitespace | truncate: 96 }}</p>
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+      </li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+    </div>
+  </section>
+  {%- endfor %}
+  </div>
+
+  <section class="sp-index" id="archive" aria-labelledby="archive-title">
+    <div class="sp-lead sp-lead--index">
+      <h2 class="sp-lead-title" id="archive-title" data-en="Everything, by year">全部文字，按年份</h2>
+      <div class="sp-lead-side">
+        <p data-en="Every post on the blog, newest first. Each opens here, in this edition.">博客里的每一篇，从新到旧。点开都在这一版里读。</p>
+        <a class="sp-link" href="{{ '/archives/' | relative_url }}" data-en="Classic archive">经典版归档</a>
+      </div>
+    </div>
+    {%- assign years = site.posts | group_by_exp: "p", "p.date | date: '%Y'" %}
+    <div class="sp-years">
+      {%- for y in years %}
+      <div class="sp-year">
+        <h3>{{ y.name }}<span>{{ y.items | size }}</span></h3>
+        <ol>
+          {%- for post in y.items %}
+          <li><a href="{% include spring/post-href.html post=post %}"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%m.%d" }}</time><span>{{ post.title }}</span></a></li>
+          {%- endfor %}
+        </ol>
+      </div>
+      {%- endfor %}
+    </div>
+  </section>
+</main>
+
+{% include spring/foot.html %}
+
+<nav class="sp-dock is-away" id="spDock" aria-label="章节" data-en-label="Chapters">
+  <ol class="sp-dock-list" id="spDockList" hidden>
+    <li><a href="#top" data-en="Cover">封面</a></li>
+    {%- for c in chapters %}
+    <li><a href="#{{ c.id }}" data-en="{{ c.en }}">{{ c.zh }}</a></li>
+    {%- endfor %}
+    <li><a href="#archive" data-en="Index">索引</a></li>
+  </ol>
+  <button class="sp-dock-btn" id="spDockBtn" type="button" aria-expanded="false" aria-controls="spDockList">
+    <span class="sp-dock-label" id="spDockLabel" data-en="Cover">封面</span>
+    <span class="sp-dock-burger" aria-hidden="true"><i></i><i></i></span>
+    <span class="sp-sr" data-en="Open chapter list">打开章节列表</span>
+  </button>
+</nav>

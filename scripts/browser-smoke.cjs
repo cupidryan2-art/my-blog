@@ -529,6 +529,140 @@ const path = require('node:path');
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(output, 'editions-hero.png') });
     }
+    // ---- Spring edition (/spring/ and /spring/posts/<slug>/, branch style/spring) ----
+    // Layout at 375 / 1280 / a short 1000x490 window in light and dark: no sideways overflow, the hero's
+    // title and index never overlap and stay on screen; then the mode and 中/EN switches, the chapter dock,
+    // and the post pages.
+    await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });
+    // The painted canvas (assets/spring/spring-scene.js): with WebGL2 it replaces the CSS fallback and never
+    // holds still; scrolling towards the first chapter pulls the painting apart. Without WebGL2 the fallback stays.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+    await page.goto(origin + '/spring/');
+    const springGl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+    if (springGl) {
+      await page.waitForFunction(() => document.documentElement.classList.contains('sp-gl') && document.getElementById('spCanvas').width > 300);
+      assert.equal(await page.locator('#spArch').evaluate(el => getComputedStyle(el).visibility), 'hidden', 'spring: the ring replaces the fallback title');
+      await page.waitForTimeout(3200);   // the opening: dabs gather into the painting
+      const clip = { x: 340, y: 180, width: 600, height: 420 };
+      const still1 = await page.screenshot({ clip });
+      await page.waitForTimeout(500);
+      const still2 = await page.screenshot({ clip });
+      assert.ok(!still1.equals(still2), 'spring: the painting should keep moving');
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, innerHeight * 0.5); });
+      await page.waitForTimeout(400);
+      await page.waitForFunction(() => document.getElementById('spCanvas').getAttribute('data-sp-state') === '0,1');   // cover and first chapter, mid-change
+      await page.locator('#music').evaluate(el => el.scrollIntoView());
+      await page.waitForFunction(() => document.getElementById('spCanvas').getAttribute('data-sp-state') === '2,2');   // the second chapter's painting alone
+    } else {
+      assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('sp-gl'))), 'spring: no WebGL2, the CSS fallback stays');
+    }
+    console.log('Spring canvas: WebGL2 ' + (springGl ? 'on (ring, motion and scene changes on scroll checked)' : 'unavailable here (CSS fallback checked; canvas NOT exercised)'));
+    for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
+      await page.setViewportSize({ width, height });
+      for (const mode of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+        await page.goto(origin + '/spring/');
+        const box = await page.evaluate(() => {
+          const r = s => document.querySelector(s).getBoundingClientRect();
+          const hero = r('#top'), arch = r('#spArch'), foot = r('.sp-hero-foot'), bar = r('#spBar');
+          return { overflow: document.documentElement.scrollWidth - innerWidth, bg: getComputedStyle(document.body).backgroundColor,
+            archTop: arch.top, archBottom: arch.bottom, footTop: foot.top, footBottom: foot.bottom, heroBottom: hero.bottom, barBottom: bar.bottom, ih: innerHeight };
+        });
+        const at = `spring ${width}x${height} ${mode}`;
+        assert.ok(box.overflow <= 0, `${at}: horizontal overflow ${box.overflow}px`);
+        assert.equal(box.bg, mode === 'light' ? 'rgb(244, 241, 234)' : 'rgb(16, 16, 16)', `${at}: page colour`);
+        assert.ok(box.archTop >= box.barBottom - 1 && box.archBottom <= box.footTop + 1, `${at}: arch overlaps the bar or the index ` + JSON.stringify(box));
+        assert.ok(box.footBottom <= Math.min(box.heroBottom, box.ih) + 1, `${at}: hero index cut off ` + JSON.stringify(box));
+        await page.waitForTimeout(500);   // one painted frame (reduced motion: the canvas draws once and rests)
+        await page.screenshot({ path: path.join(output, `spring-${width}x${height}-${mode}.png`) });
+      }
+    }
+    assert.equal(await page.locator('[data-spring-chapter]').count(), 4, 'spring: four chapters');
+    assert.equal(await page.locator('.sp-chapter .sp-lead-title a').count(), 4, 'spring: every chapter has a lead post');
+    assert.equal(await page.locator('.sp-year li').count(), await page.locator('.sp-hero-lede').evaluate(el => parseInt(el.textContent, 10)), 'spring: the index lists every post');
+    assert.deepEqual(await page.locator('img').evaluateAll(imgs => imgs.filter(i => !i.hasAttribute('alt')).length), 0, 'spring: img without alt');
+    // Mode: shares Chirpy's sessionStorage key.
+    await page.locator('#spMode').click();
+    assert.equal(await page.evaluate(() => [document.documentElement.dataset.mode, sessionStorage.getItem('mode')].join()), 'light,light', 'spring: mode switch');
+    // 中 / EN: shares the default blog's localStorage key and survives a reload.
+    await page.locator('#spLang').click();
+    assert.equal(await page.locator('#essays h2').innerText(), 'Essays');
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'spring: EN is remembered');
+    assert.equal(await page.locator('#notes h2').innerText(), 'Notes');
+    await page.locator('#spLang').click();
+    assert.equal(await page.locator('#essays h2').innerText(), '随笔');
+    // Dock: hidden over the hero, names the chapter in view, its list fits a short window and closes on Escape.
+    assert.ok(await page.locator('#spDock').evaluate(el => el.classList.contains('is-away')), 'spring: dock stays off the hero');
+    await page.locator('#music').evaluate(el => el.scrollIntoView());
+    await page.waitForFunction(() => document.getElementById('spDockLabel').textContent === '音乐');
+    await page.locator('#spDockBtn').click();
+    const list = await page.locator('#spDockList').evaluate(el => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, ih: innerHeight }; });
+    assert.ok(list.top >= 0 && list.bottom <= list.ih, 'spring: dock list fits the window ' + JSON.stringify(list));
+    await page.keyboard.press('Escape');
+    assert.ok(await page.locator('#spDockList').isHidden(), 'spring: Escape closes the dock list');
+    // Posts in the Spring edition (/spring/posts/<slug>/, one small page per post in spring/posts/): the Spring home
+    // links every post to its copy, each copy shows the post's own text in this look and never sends the reader
+    // back to the default pages, and the layout holds at 375 / 1280 / a short 1000x490 window in light and dark.
+    await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });   // the switches above stored a choice
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto(origin + '/spring/');
+    const springPosts = await page.locator('.sp-year li a').evaluateAll(as => as.map(a => a.href));
+    assert.deepEqual(springPosts.filter(h => !h.includes('/spring/posts/')), [], 'spring: these posts have no page in spring/posts/ yet (add one; see _layouts/spring/post.html)');
+    assert.deepEqual(await page.locator('.sp-chapter a.sp-sheet, .sp-chapter .sp-lead-title a, .sp-grid-title').evaluateAll(as => as.map(a => a.href).filter(h => !h.includes('/spring/posts/'))), [], 'spring: chapter links stay in the edition');
+    let springMath = 0;
+    for (const href of springPosts) {
+      const response = await page.goto(href);
+      const at = 'spring post ' + decodeURIComponent(new URL(href).pathname);
+      assert.equal(response.status(), 200, at);
+      const post = await page.evaluate(() => ({
+        title: (document.querySelector('.sp-cover--post h1') || {}).textContent || '', body: document.querySelectorAll('#spProse p, #spProse img').length,
+        canonical: (document.querySelector('link[rel=canonical]') || {}).href || '', overflow: document.documentElement.scrollWidth - innerWidth,
+        noAlt: [...document.querySelectorAll('img')].filter(i => !i.hasAttribute('alt')).length, scenes: document.querySelectorAll('[data-sp-scene]').length,
+        away: [...document.querySelectorAll('#spMain a[href]')].map(a => a.getAttribute('href')).filter(h => h.includes('/posts/') && !h.includes('/spring/posts/')),
+        math: !!document.getElementById('MathJax-script'), next: (document.querySelector('.sp-cover--next') || {}).href || ''
+      }));
+      assert.ok(post.title.trim() && post.body > 0, at + ': the post\'s title and text');
+      assert.ok(post.canonical.includes('/posts/') && !post.canonical.includes('/spring/'), at + ': canonical stays on the default post ' + post.canonical);
+      assert.ok(post.overflow <= 0, at + `: horizontal overflow ${post.overflow}px`);
+      assert.equal(post.noAlt, 0, at + ': img without alt');
+      assert.equal(post.scenes, 2, at + ': a painting behind the title and one behind the next post');
+      assert.deepEqual(post.away, [], at + ': links leave the edition');
+      assert.ok(post.next.includes('/spring/'), at + ': ends on the next post in the edition');
+      if (post.math) { springMath++; await page.waitForSelector('#spProse mjx-container'); }   // formulas are typeset (MathJax, from the CDN)
+    }
+    const springPost = springPosts.find(h => decodeURIComponent(h).includes('吴哥窟')) || springPosts[0];   // one with a picture
+    for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
+      await page.setViewportSize({ width, height });
+      for (const mode of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+        await page.goto(springPost);
+        const box = await page.evaluate(() => {
+          const r = s => document.querySelector(s).getBoundingClientRect();
+          const h1 = r('.sp-cover--post h1'), cover = r('.sp-cover--post'), prose = r('#spProse'), bar = r('#spBar');
+          return { overflow: document.documentElement.scrollWidth - innerWidth, bg: getComputedStyle(document.querySelector('.sp-post-body')).backgroundColor,
+            h1Top: h1.top, h1Left: h1.left, h1Right: h1.right, coverBottom: cover.bottom, proseLeft: prose.left, proseRight: prose.right, barBottom: bar.bottom, iw: innerWidth };
+        });
+        const at = `spring post ${width}x${height} ${mode}`;
+        assert.ok(box.overflow <= 0, `${at}: horizontal overflow ${box.overflow}px`);
+        assert.equal(box.bg, mode === 'light' ? 'rgb(244, 241, 234)' : 'rgb(16, 16, 16)', `${at}: paper colour`);
+        assert.ok(box.h1Top >= box.barBottom - 1 && box.h1Left >= 0 && box.h1Right <= box.iw + 1, `${at}: title cut off or under the bar ` + JSON.stringify(box));
+        assert.ok(box.proseLeft >= 0 && box.proseRight <= box.iw + 1, `${at}: text wider than the window ` + JSON.stringify(box));
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: path.join(output, `spring-post-${width}x${height}-${mode}.png`) });
+      }
+    }
+    // With motion allowed, the post's title sits on the canvas; reading moves the line across the top.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+    await page.goto(springPost);
+    if (springGl) await page.waitForFunction(() => document.getElementById('spCanvas').getAttribute('data-sp-state') === '0,0');
+    await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('.sp-post-nav').scrollIntoView({ block: 'center' }); });
+    await page.waitForFunction(() => parseFloat(getComputedStyle(document.getElementById('spProgress')).getPropertyValue('--sp-read')) > 0.9);
+    console.log(`Spring posts: ${springPosts.length} pages checked (${springMath} with formulas), layout at 3 sizes x 2 modes`);
+    await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });
     assert.deepEqual(errors, [], 'First-party production page errors');
     console.log('Browser smoke passed: navigation, search, font persistence, pagination, 32 places, locate/clusters/details/images/focus, zoom, TOC and 9 visual variants.');
   } finally { await browser.close(); }

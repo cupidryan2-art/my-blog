@@ -1,0 +1,38 @@
+{%- comment -%}
+  Which chapter a post belongs to, and which painting stands behind its title.
+  In:  include.post, include.chapters (the spring_chapters list of spring/index.html).
+  Out: sp_chapter (the chapter entry) and sp_scene (attributes for the canvas window: data-sp-scene, data-sp-src).
+  Chapter: the first chapter listing one of the post's categories, the catch-all one (rest: true) last.
+  Painting: `spring_scene` (meadow | dawn | night) in the front matter of the post's page in spring/posts/, if it
+  names one; else the post's own first picture, taken apart into dabs; else its chapter's scene; else one of the
+  three drawn scenes, by its date.
+{%- endcomment -%}
+{%- assign sp_chapter = nil -%}
+{%- assign sp_rest = nil -%}
+{%- for c in include.chapters -%}
+  {%- if c.rest -%}{%- assign sp_rest = c -%}{%- continue -%}{%- endif -%}
+  {%- if sp_chapter -%}{%- continue -%}{%- endif -%}
+  {%- for cat in include.post.categories -%}
+    {%- if c.categories contains cat -%}{%- assign sp_chapter = c -%}{%- endif -%}
+  {%- endfor -%}
+{%- endfor -%}
+{%- unless sp_chapter -%}{%- assign sp_chapter = sp_rest | default: include.chapters.first -%}{%- endunless -%}
+{%- assign sp_plain = include.post.url | url_decode -%}
+{%- assign sp_copy = site.pages | where: "spring_post", sp_plain | first -%}
+{%- assign sp_bits = include.post.content | split: '<img src="' -%}
+{%- capture sp_scene -%}
+  {%- if sp_copy.spring_scene -%}
+    data-sp-scene="{{ sp_copy.spring_scene | escape }}"
+  {%- elsif sp_bits.size > 1 -%}
+    {%- assign sp_img = sp_bits[1] | split: '"' | first -%}
+    data-sp-scene="photo" data-sp-src="{{ sp_img | relative_url }}"
+  {%- elsif sp_chapter.scene == "photo" and sp_chapter.source and sp_chapter.rest != true -%}
+    data-sp-scene="photo" data-sp-src="{{ sp_chapter.source | relative_url }}"
+  {%- elsif sp_chapter.scene and sp_chapter.scene != "photo" -%}
+    data-sp-scene="{{ sp_chapter.scene }}"
+  {%- else -%}
+    {%- assign sp_kinds = "meadow,dawn,night" | split: "," -%}
+    {%- assign sp_pick = include.post.date | date: "%j" | plus: 0 | modulo: 3 -%}
+    data-sp-scene="{{ sp_kinds[sp_pick] }}"
+  {%- endif -%}
+{%- endcapture -%}

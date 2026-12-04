@@ -1,0 +1,108 @@
+---
+layout: spring/base
+---
+{%- comment -%}
+  A post in the Spring edition (/spring/posts/<slug>/). The page itself is one of the small files in
+  spring/posts/: it only names its post (spring_post); this layout prints that post's already-rendered
+  content (Jekyll renders posts before pages), so the text is converted once and stays in step with the blog.
+  The title sits on a painted window of the canvas (assets/spring/spring-scene.js), the text on paper below it,
+  and the page ends on the next post's painting. Canonical stays on the default post (see spring/base.html).
+  Local paths in the post get the site's base path here, the way Chirpy's layout does it for the default look.
+  A new post needs one new file there, e.g. spring/posts/my-post.html:
+      ---
+      layout: spring/post
+      permalink: /spring/posts/my-post/
+      spring_post: /posts/my-post/
+      spring_scene: meadow        (optional: meadow | dawn | night; see _includes/spring/post-scene.html)
+      sitemap: false
+      ---
+  Until it exists, the Spring home links that post to its default page, and scripts/browser-smoke.cjs says so.
+{%- endcomment -%}
+{%- include spring/find-post.html -%}
+{%- assign post = sp_post -%}
+{%- assign home = site.pages | where: "layout", "spring/home" | first -%}
+{%- assign chapters = home.spring_chapters -%}
+{% include spring/bar.html %}
+
+<canvas class="sp-canvas" id="spCanvas" aria-hidden="true"></canvas>
+<div class="sp-progress" id="spProgress" aria-hidden="true"></div>
+<main id="spMain" data-sp-root="{{ '/' | relative_url }}">
+{%- if post %}
+  {%- include spring/post-scene.html post=post chapters=chapters -%}
+  {%- assign chapter = sp_chapter -%}
+  {%- capture src_base %} src="{{ site.baseurl }}/{% endcapture -%}
+  {%- capture href_base %} href="{{ site.baseurl }}/{% endcapture -%}
+  {%- assign body = post.content | replace: ' href="//', ' href="https://' | replace: ' src="/', src_base | replace: ' href="/', href_base | replace: '<img ', '<img loading="lazy" decoding="async" ' -%}
+  {%- assign words = post.content | strip_html | number_of_words: "cjk" -%}
+  {%- assign minutes = words | divided_by: 400 | at_least: 1 -%}
+  <article class="sp-post" aria-labelledby="spPostTitle">
+    <header class="sp-cover sp-cover--post sp-cover--{{ chapter.palette | default: 'dawn' }}" {{ sp_scene | strip }}>
+      <div class="sp-cover-text">
+        <p class="sp-kicker">
+          <a href="{{ '/spring/' | relative_url }}#{{ chapter.id }}" data-en="{{ chapter.en }}">{{ chapter.zh }}</a>
+          <span aria-hidden="true">·</span>
+          <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y.%m.%d" }}</time>
+        </p>
+        <h1 id="spPostTitle">{{ post.title }}</h1>
+        {%- if post.description %}
+        <p class="sp-cover-sub">{{ post.description }}</p>
+        {%- endif %}
+      </div>
+    </header>
+
+    <div class="sp-chapter-body sp-post-body">
+      <p class="sp-post-meta">
+        <span data-en="About {{ words }} words">约 {{ words }} 字</span>
+        <span aria-hidden="true">·</span>
+        <span data-en="{{ minutes }} min read">{{ minutes }} 分钟读完</span>
+        {%- for tag in post.tags %}
+        <span class="sp-post-tag">{{ tag }}</span>
+        {%- endfor %}
+      </p>
+      <div class="sp-prose{% unless post.math %} sp-prose--plain{% endunless %}" id="spProse">
+        {{ body }}
+      </div>
+      <nav class="sp-post-nav" aria-label="继续读" data-en-label="Keep reading">
+        {%- if post.next %}
+        <a href="{% include spring/post-href.html post=post.next %}" rel="prev"><small data-en="← Newer">← 更新一篇</small><span>{{ post.next.title }}</span></a>
+        {%- endif %}
+        <a href="{{ '/spring/' | relative_url }}#{{ chapter.id }}"><small data-en="Chapter">所在章节</small><span data-en="{{ chapter.en }}">{{ chapter.zh }}</span></a>
+        <a href="{{ '/spring/' | relative_url }}#archive"><small data-en="Index">索引</small><span data-en="Everything, by year">全部文字</span></a>
+      </nav>
+    </div>
+
+    {%- if post.previous %}
+    {%- include spring/post-scene.html post=post.previous chapters=chapters %}
+    <a class="sp-cover sp-cover--next sp-cover--{{ sp_chapter.palette | default: 'dawn' }}" href="{% include spring/post-href.html post=post.previous %}" rel="next" {{ sp_scene | strip }}>
+      <span class="sp-cover-text">
+        <span class="sp-kicker" data-en="Next">下一篇</span>
+        <span class="sp-next-title">{{ post.previous.title }}</span>
+        {%- if post.previous.description %}
+        <span class="sp-cover-sub">{{ post.previous.description | strip_html | truncate: 60 }}</span>
+        {%- endif %}
+      </span>
+    </a>
+    {%- else %}
+    <a class="sp-cover sp-cover--next sp-cover--field" href="{{ '/spring/' | relative_url }}" data-sp-scene="meadow">
+      <span class="sp-cover-text">
+        <span class="sp-kicker" data-en="The end, for now">这是最早的一篇</span>
+        <span class="sp-next-title" data-en="Back to the cover">回到封面</span>
+      </span>
+    </a>
+    {%- endif %}
+  </article>
+
+  {%- if post.math %}
+  {%- include origin-type.html %}
+  <script src="{{ '/assets/js/data/mathjax.js' | relative_url }}"></script>
+  <script id="MathJax-script" async src="{{ site.data.origin[type].mathjax.js | relative_url }}"></script>
+  {%- endif %}
+{%- else %}
+  <section class="sp-chapter-body sp-post-body sp-post-missing">
+    <p data-en="This page has lost its post.">这一页找不到对应的文章。</p>
+    <p><a class="sp-link" href="{{ '/spring/' | relative_url }}" data-en="Back to the cover">回到封面</a></p>
+  </section>
+{%- endif %}
+</main>
+
+{% include spring/foot.html %}
