@@ -215,7 +215,8 @@ const path = require('node:path');
       const postCount = await page.locator('.sum-row').count();
       assert.ok(postCount >= 13, 'summer: every post is listed (' + postCount + ')');
       assert.equal(await page.locator('.sum-lines a').count(), Math.min(10, postCount), 'summer: hero headline list');
-      assert.match(await page.locator('.sum-wordmark-text').evaluate(el => getComputedStyle(el).fontFamily), /Mr Dafoe/);
+      assert.match(await page.locator('.sum-wm-fill').evaluate(el => getComputedStyle(el).fontFamily), /Mr Dafoe/);
+      assert.match(await page.locator('#recentTitle .sum-h2-en').evaluate(el => getComputedStyle(el).fontFamily), /Anybody/);
       // Topics filter "All posts"; clearing brings every post back.
       const topic = page.locator('.sum-topic').first();
       const topicName = await topic.getAttribute('data-filter');
@@ -230,12 +231,12 @@ const path = require('node:path');
       await page.waitForFunction(() => { const a = document.querySelector('#sumRail a[aria-current="true"]'); return a && a.getAttribute('href') === '#years'; });
       // 中 / EN shares the classic site's preference and survives a reload.
       await page.locator('#sumLang').click();
-      assert.equal((await page.locator('#recentTitle').textContent()).trim(), 'Latest');
+      assert.equal((await page.locator('#recentTitle .sum-h2-zh').textContent()).trim(), 'fresh from the notebook');
       await page.reload();
       assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
-      assert.equal((await page.locator('#topicsTitle').textContent()).trim(), 'Topics');
+      assert.equal((await page.locator('#topicsTitle .sum-h2-zh').textContent()).trim(), 'pick one to filter the list');
       await page.locator('#sumLang').click();
-      assert.equal((await page.locator('#recentTitle').textContent()).trim(), '最新');
+      assert.equal((await page.locator('#recentTitle .sum-h2-zh').textContent()).trim(), '最新');
       // Mode follows Chirpy's contract: system light → dark → back to system.
       await page.locator('#sumMode').click();
       assert.equal(await page.evaluate(() => sessionStorage.getItem('mode')), 'dark');
@@ -304,6 +305,33 @@ const path = require('node:path');
         if (math) await page.waitForFunction(id => document.querySelector('#' + id + ' mjx-container'), id, { timeout: 20000 });
         assert.ok(await fits(), 'summer reader 375: overflow in ' + id);
       }
+      // Motion on: the intro ends in the still wordmark, counters land on their targets, the hero sinks on scroll,
+      // headline letters morph to their final width/weight, and nothing overflows mid-animation.
+      for (const [width, height] of [[1280, 900], [375, 812]]) {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+        await page.goto(sum);
+        await page.waitForFunction(() => document.documentElement.classList.contains('sum-ready') && !document.documentElement.classList.contains('sum-intro'), null, { timeout: 10000 });
+        const still = await page.evaluate(() => ({
+          fill: getComputedStyle(document.querySelector('.sum-wm-fill')).opacity,
+          counts: [...document.querySelectorAll('.sum-kicker [data-count]')].every(e => e.textContent === e.dataset.count)
+        }));
+        assert.equal(still.fill, '1', `summer motion ${width}: wordmark visible after intro`);
+        assert.ok(still.counts, `summer motion ${width}: hero counters reach their targets`);
+        assert.ok(await fits(), `summer motion ${width}: overflow after intro`);
+        await page.evaluate(() => scrollTo(0, innerHeight * 0.6));
+        await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.sum-hero')).getPropertyValue('--hp')) > 0.3);
+        const st = await page.evaluate(() => { const s = document.getElementById('statement'); return s.getBoundingClientRect().top + scrollY + s.offsetHeight * 0.45; });
+        await page.evaluate(y => scrollTo(0, y), st);
+        assert.ok(await fits(), `summer motion ${width}: overflow mid-morph`);
+        await page.evaluate(() => { const s = document.getElementById('statement'); scrollTo(0, s.getBoundingClientRect().top + scrollY + s.offsetHeight - innerHeight); });
+        await page.waitForFunction(() => [...document.querySelectorAll('#statement .sum-m-l')].every(l => getComputedStyle(l).fontWeight === '850'), null, { timeout: 5000 });
+        await page.evaluate(() => { const s = document.getElementById('recent'); scrollTo(0, s.getBoundingClientRect().top + scrollY); });
+        await page.waitForFunction(() => [...document.querySelectorAll('#recentTitle .sum-m-l')].every(l => getComputedStyle(l).fontWeight === '850'), null, { timeout: 5000 });
+        assert.ok(await fits(), `summer motion ${width}: overflow in sections`);
+        await page.screenshot({ path: path.join(output, `summer-motion-${width}x${height}-dark.png`) });
+      }
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
       await page.evaluate(() => sessionStorage.removeItem('mode'));
     }
     assert.deepEqual(errors, [], 'First-party production page errors');

@@ -1,0 +1,38 @@
+<svg class="sum-wordmark-svg" viewBox="0 0 1000 380" role="img" aria-labelledby="sumWordmarkTitle">
+  <title id="sumWordmarkTitle">Summer</title>
+  <defs>
+    <linearGradient id="sumChrome" x1="0" y1="70" x2="0" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0" class="sum-cs1"/>
+      <stop offset="0.34" class="sum-cs2"/>
+      <stop offset="0.5" class="sum-cs3"/>
+      <stop offset="0.53" class="sum-cs4"/>
+      <stop offset="0.72" class="sum-cs5"/>
+      <stop offset="1" class="sum-cs6"/>
+    </linearGradient>
+    <linearGradient id="sumGlint" x1="-300" y1="0" x2="-60" y2="0" gradientUnits="userSpaceOnUse">
+      <animate attributeName="x1" values="-300;1100;1100" keyTimes="0;0.3;1" dur="7s" begin="3.2s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="-60;1340;1340" keyTimes="0;0.3;1" dur="7s" begin="3.2s" repeatCount="indefinite"/>
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sumSwash" x1="120" y1="0" x2="930" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ff7ab8" stop-opacity="0.15"/>
+      <stop offset="0.35" stop-color="#ff7ab8"/>
+      <stop offset="0.7" stop-color="#a98bff"/>
+      <stop offset="1" stop-color="#7fd8ff"/>
+    </linearGradient>
+    <linearGradient id="sumComet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.85" stop-color="#fff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+  </defs>
+  <g class="sum-wm-body">
+    <path class="sum-wm-swash" d="M 120 318 C 330 352 640 338 930 262" pathLength="1000"/>
+    <text class="sum-wm-fill" x="500" y="262" text-anchor="middle" textLength="820" lengthAdjust="spacingAndGlyphs">Summer</text>
+    <text class="sum-wm-glint" x="500" y="262" text-anchor="middle" textLength="820" lengthAdjust="spacingAndGlyphs" aria-hidden="true">Summer</text>
+    <text class="sum-wm-trace" x="500" y="262" text-anchor="middle" textLength="820" lengthAdjust="spacingAndGlyphs" aria-hidden="true">Summer</text>
+    <path class="sum-wm-comet" d="M 120 318 C 330 352 640 338 930 262" pathLength="1000"/>
+  </g>
+</svg>

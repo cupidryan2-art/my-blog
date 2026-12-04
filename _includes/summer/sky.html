@@ -1,16 +1,29 @@
-{%- comment -%} Decorative scene behind the Summer hero: sky, stars, cloud glow, a banded sun, islands and the sea. CSS only. {%- endcomment -%}
+{%- comment -%}
+  Decorative scene behind the Summer hero, CSS only: sky, two star fields, shooting stars, drifting cloud glow,
+  a banded sun that sinks as the page scrolls, islands, and a sea with a moving grid and shimmer.
+  --d is each layer's depth for the pointer parallax driven by assets/summer/summer.js.
+{%- endcomment -%}
 <div class="sum-scene" aria-hidden="true">
   <div class="sum-sky">
-    <div class="sum-stars"></div>
-    <div class="sum-stars sum-stars-2"></div>
-    <div class="sum-glow sum-glow-a"></div>
-    <div class="sum-glow sum-glow-b"></div>
-    <div class="sum-sun"></div>
-    <div class="sum-isle sum-isle-l"></div>
-    <div class="sum-isle sum-isle-r"></div>
+    <div class="sum-layer sum-stars" style="--d:4"></div>
+    <div class="sum-layer sum-stars sum-stars-2" style="--d:8"></div>
+    <i class="sum-shoot sum-shoot-1"></i>
+    <i class="sum-shoot sum-shoot-2"></i>
+    <div class="sum-layer sum-clouds" style="--d:12">
+      <div class="sum-glow sum-glow-a"></div>
+      <div class="sum-glow sum-glow-b"></div>
+      <div class="sum-glow sum-glow-c"></div>
+    </div>
+    <div class="sum-layer sum-sun-wrap" style="--d:16"><div class="sum-sun"></div></div>
+    <div class="sum-layer sum-isles" style="--d:26">
+      <div class="sum-isle sum-isle-l"></div>
+      <div class="sum-isle sum-isle-r"></div>
+    </div>
   </div>
   <div class="sum-sea">
+    <div class="sum-sea-grid"></div>
     <div class="sum-sea-shine"></div>
     <div class="sum-sea-lines"></div>
   </div>
+  <div class="sum-scene-dim"></div>
 </div>

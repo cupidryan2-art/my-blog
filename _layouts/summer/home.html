@@ -4,6 +4,10 @@ layout: summer/base
 {%- comment -%}
   Summer style — index. Everything below comes from site.posts, site.categories and site.data.footprint.
   Post links open the Summer reader (/summer/read/#p<yyyymmddHHMM>); the id formula is shared with _layouts/summer/read.html.
+  Motion (assets/summer/summer.js): the wordmark is written in light on load; the scene sinks and dims on scroll;
+  [data-morph] headings are split into letters whose width/weight morph with scroll; [data-tilt] cards and the
+  [data-plane] panel straighten from 3D as they arrive; [data-reveal] items stagger in; [data-count] numbers tick up.
+  Without JS, or with reduced motion, every element simply shows its final state.
 {%- endcomment -%}
 {%- assign read_url = '/summer/read/' | relative_url -%}
 {%- assign places = site.data.footprint | map: 'id' | uniq -%}
@@ -14,47 +18,62 @@ layout: summer/base
   {% include summer/sky.html %}
   <div class="sum-hero-inner">
     <p class="sum-kicker">
-      <span>{{ site.posts.size }}</span> <span data-en="posts">篇文章</span>
-      <span class="sum-dot" aria-hidden="true">·</span>
-      <span>{{ places.size }}</span> <span data-en="places">处足迹</span>
+      <span class="sum-num" data-count="{{ site.posts.size }}">{{ site.posts.size }}</span> <span data-en="posts">篇文章</span>
+      <span class="sum-dot" aria-hidden="true">✦</span>
+      <span class="sum-num" data-count="{{ places.size }}">{{ places.size }}</span> <span data-en="places">处足迹</span>
     </p>
-    <h1 class="sum-wordmark" id="sumTitle"><span class="sum-wordmark-text" aria-hidden="true">Summer</span><span class="sum-sr" data-en="Qlog — Summer Night style">Qlog 夏夜版</span></h1>
+    <h1 class="sum-wordmark" id="sumTitle">
+      <span class="sum-sr" data-en="Qlog — Summer Night style">Qlog 夏夜版</span>
+      <span class="sum-wordmark-art" aria-hidden="true">{% include summer/wordmark.svg %}<span class="sum-wordmark-zh">夏夜</span></span>
+    </h1>
     <p class="sum-lines">
       {%- for post in site.posts limit: 10 -%}
       {%- assign i = forloop.index0 -%}
-      <small data-en="{{ connectors_en[i] }}">{{ connectors_zh[i] }}</small>
-      <a href="{{ read_url }}#p{{ post.date | date: '%Y%m%d%H%M' }}">{{ post.title }}</a>
+      <span class="sum-li" style="--i:{{ i }}"><small data-en="{{ connectors_en[i] }}">{{ connectors_zh[i] }}</small> <a href="{{ read_url }}#p{{ post.date | date: '%Y%m%d%H%M' }}">{{ post.title }}</a></span>
       {% endfor -%}
     </p>
-    <a class="sum-cue" href="#recent" aria-label="往下看" data-en-label="Scroll down">
+    <a class="sum-cue" href="#statement" aria-label="往下看" data-en-label="Scroll down">
       <svg viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><ellipse cx="20" cy="12" rx="18" ry="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 9l7 6 7-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </a>
   </div>
 </section>
 
+<!-- Statement: pinned while its letters morph from wide and thin to tall and heavy -->
+<section class="sum-statement" id="statement" aria-labelledby="statementTitle">
+  <div class="sum-statement-pin">
+    <h2 class="sum-statement-en" id="statementTitle" aria-label="Notes from a summer night">
+      <span class="sum-line" data-morph="statement">Notes from</span>
+      <span class="sum-line" data-morph="statement">a summer night</span>
+    </h2>
+    <p class="sum-statement-zh">夏夜里写下的字，和走过的地方</p>
+    <p class="sum-statement-sub" data-en="Essays, study notes and the odd photograph — the same posts as the classic blog, told after dark.">随笔、笔记，偶尔一张照片。和经典版是同一批文章，只是换在夜里讲。</p>
+  </div>
+</section>
+
 <main class="sum-main" id="sumMain">
+  <div class="sum-spot" aria-hidden="true"></div>
   <nav class="sum-rail" id="sumRail" aria-label="分区" data-en-label="Sections">
     <ol>
-      <li><a style="--i:0" href="#recent" data-en="Latest">最新</a></li>
-      <li><a style="--i:1" href="#topics" data-en="Topics">分类</a></li>
-      <li><a style="--i:2" href="#all" data-en="All posts">全部</a></li>
-      <li><a style="--i:3" href="#years" data-en="Years">年份</a></li>
-      <li><a style="--i:4" href="#places" data-en="Places">足迹</a></li>
-      <li><a style="--i:5" href="#about" data-en="About">关于</a></li>
+      <li style="--i:0"><a style="--i:0" href="#recent" data-en="Latest">最新</a></li>
+      <li style="--i:1"><a style="--i:1" href="#topics" data-en="Topics">分类</a></li>
+      <li style="--i:2"><a style="--i:2" href="#all" data-en="All posts">全部</a></li>
+      <li style="--i:3"><a style="--i:3" href="#years" data-en="Years">年份</a></li>
+      <li style="--i:4"><a style="--i:4" href="#places" data-en="Places">足迹</a></li>
+      <li style="--i:5"><a style="--i:5" href="#about" data-en="About">关于</a></li>
     </ol>
   </nav>
 
-  <!-- Latest: one feature and two smaller cards -->
+  <!-- 01 Latest: one feature and two smaller cards -->
   <section class="sum-section" id="recent" aria-labelledby="recentTitle">
     <header class="sum-head">
-      <p class="sum-eyebrow">01</p>
-      <h2 class="sum-h2" id="recentTitle" data-en="Latest">最新</h2>
-      <p class="sum-lede" data-en="Fresh from the notebook — essays, notes and the odd photograph.">刚写下的几篇：随笔、笔记，偶尔一张照片。</p>
+      <p class="sum-eyebrow"><span class="sum-num">01</span></p>
+      <h2 class="sum-h2" id="recentTitle" aria-label="Latest 最新"><span class="sum-h2-en" data-morph="h">Latest</span> <span class="sum-h2-zh" data-en="fresh from the notebook">最新</span></h2>
     </header>
     <div class="sum-feature-grid">
       {%- for post in site.posts limit: 3 -%}
-      <article class="sum-feature{% if forloop.first %} sum-feature-lead{% endif %}">
+      <article class="sum-feature{% if forloop.first %} sum-feature-lead{% endif %}" data-tilt>
         <a class="sum-feature-link" href="{{ read_url }}#p{{ post.date | date: '%Y%m%d%H%M' }}">
+          <span class="sum-glare" aria-hidden="true"></span>
           <span class="sum-meta">
             <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y.%m.%d' }}</time>
             {%- for c in post.categories limit: 1 %}<span class="sum-tag">{{ c }}</span>{% endfor -%}
@@ -68,27 +87,27 @@ layout: summer/base
     </div>
   </section>
 
-  <!-- Topics: the big cream list; each word filters "All posts" -->
+  <!-- 02 Topics: a cream plane that straightens as it arrives; each word filters "All posts" -->
   <section class="sum-section" id="topics" aria-labelledby="topicsTitle">
     <header class="sum-head">
-      <p class="sum-eyebrow">02</p>
-      <h2 class="sum-h2" id="topicsTitle" data-en="Topics">分类</h2>
-      <p class="sum-lede" data-en="Pick a topic to filter the list below.">点一个分类，下方列表随之筛选。</p>
+      <p class="sum-eyebrow"><span class="sum-num">02</span></p>
+      <h2 class="sum-h2" id="topicsTitle" aria-label="Topics 分类"><span class="sum-h2-en" data-morph="h">Topics</span> <span class="sum-h2-zh" data-en="pick one to filter the list">分类</span></h2>
     </header>
-    <div class="sum-cream">
+    <div class="sum-cream" data-plane>
+      <p class="sum-cream-bar" aria-hidden="true"><span></span><span></span><span></span><em>qlog / topics</em></p>
       <ul class="sum-topic-list">
         {%- for cat in site.categories -%}
-        <li><button type="button" class="sum-topic" data-filter="{{ cat[0] }}" aria-pressed="false">{{ cat[0] }}<sup>{{ cat[1].size }}</sup></button></li>
+        <li data-reveal style="--i:{{ forloop.index0 }}"><button type="button" class="sum-topic" data-filter="{{ cat[0] }}" aria-pressed="false">{{ cat[0] }}<sup>{{ cat[1].size }}</sup></button></li>
         {%- endfor -%}
       </ul>
     </div>
   </section>
 
-  <!-- All posts -->
+  <!-- 03 All posts -->
   <section class="sum-section" id="all" aria-labelledby="allTitle">
     <header class="sum-head">
-      <p class="sum-eyebrow">03</p>
-      <h2 class="sum-h2" id="allTitle" data-en="All posts">全部文章</h2>
+      <p class="sum-eyebrow"><span class="sum-num">03</span></p>
+      <h2 class="sum-h2" id="allTitle" aria-label="Archive 全部文章"><span class="sum-h2-en" data-morph="h">Archive</span> <span class="sum-h2-zh" data-en="every post">全部文章</span></h2>
       <p class="sum-lede sum-filter-status" id="sumFilterStatus" aria-live="polite">
         <span id="sumFilterText" data-en="{{ site.posts.size }} posts">共 {{ site.posts.size }} 篇</span>
         <button type="button" class="sum-pill sum-pill-ghost" id="sumFilterClear" hidden data-en="Clear filter">清除筛选</button>
@@ -96,7 +115,7 @@ layout: summer/base
     </header>
     <ol class="sum-rows">
       {%- for post in site.posts -%}
-      <li class="sum-row" data-cats="|{{ post.categories | join: '|' }}|">
+      <li class="sum-row" data-reveal style="--i:{{ forloop.index0 | modulo: 8 }}" data-cats="|{{ post.categories | join: '|' }}|">
         <a href="{{ read_url }}#p{{ post.date | date: '%Y%m%d%H%M' }}">
           <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y.%m.%d' }}</time>
           <span class="sum-row-title">{{ post.title }}</span>
@@ -108,17 +127,17 @@ layout: summer/base
     </ol>
   </section>
 
-  <!-- Years -->
+  <!-- 04 Years -->
   <section class="sum-section" id="years" aria-labelledby="yearsTitle">
     <header class="sum-head">
-      <p class="sum-eyebrow">04</p>
-      <h2 class="sum-h2" id="yearsTitle" data-en="Years">年份</h2>
+      <p class="sum-eyebrow"><span class="sum-num">04</span></p>
+      <h2 class="sum-h2" id="yearsTitle" aria-label="Years 年份"><span class="sum-h2-en" data-morph="h">Years</span> <span class="sum-h2-zh" data-en="by the calendar">年份</span></h2>
     </header>
     {%- assign by_year = site.posts | group_by_exp: "p", "p.date | date: '%Y'" -%}
     <div class="sum-years">
       {%- for y in by_year -%}
-      <div class="sum-year">
-        <p class="sum-year-num">{{ y.name }}<sup>{{ y.items.size }}</sup></p>
+      <div class="sum-year" data-reveal style="--i:{{ forloop.index0 }}">
+        <p class="sum-year-num">{{ y.name }}<sup data-count="{{ y.items.size }}">{{ y.items.size }}</sup></p>
         <ul>
           {%- for post in y.items -%}
           <li><a href="{{ read_url }}#p{{ post.date | date: '%Y%m%d%H%M' }}">{{ post.title }}</a></li>
@@ -129,30 +148,39 @@ layout: summer/base
     </div>
   </section>
 
-  <!-- Places (site.data.footprint) -->
-  <section class="sum-section" id="places" aria-labelledby="placesTitle">
+  <!-- 05 Places (site.data.footprint): two rows drifting in opposite directions -->
+  <section class="sum-section sum-places" id="places" aria-labelledby="placesTitle">
     <header class="sum-head">
-      <p class="sum-eyebrow">05</p>
-      <h2 class="sum-h2" id="placesTitle" data-en="Places">足迹</h2>
-      <p class="sum-lede"><span class="sum-big-num">{{ places.size }}</span> <span data-en="places, and counting.">个地方，仍在增加。</span></p>
+      <p class="sum-eyebrow"><span class="sum-num">05</span></p>
+      <h2 class="sum-h2" id="placesTitle" aria-label="Places 足迹"><span class="sum-h2-en" data-morph="h">Places</span> <span class="sum-h2-zh" data-en="and counting">足迹</span></h2>
+      <p class="sum-lede"><span class="sum-big-num" data-count="{{ places.size }}">{{ places.size }}</span> <span data-en="places so far.">个地方，仍在增加。</span></p>
     </header>
-    <p class="sum-place-cloud">
-      {%- for p in site.data.footprint -%}
-      <span class="sum-place{% if p.type == 'lived' %} is-lived{% endif %}">{{ p.name }}<small>{{ p.date | slice: 0, 4 }}</small></span>
-      {% endfor -%}
-    </p>
+    {%- for row in (0..1) -%}
+    <div class="sum-marquee{% if row == 1 %} sum-marquee-rev{% endif %}">
+      {%- for copy in (0..1) -%}
+      <p class="sum-marquee-track"{% if copy == 1 %} aria-hidden="true"{% endif %}>
+        {%- for p in site.data.footprint -%}
+        {%- assign half = forloop.index0 | modulo: 2 -%}
+        {%- if half == row -%}
+        <span class="sum-place{% if p.type == 'lived' %} is-lived{% endif %}">{{ p.name }}<small>{{ p.date | slice: 0, 4 }}</small></span>
+        {%- endif -%}
+        {%- endfor -%}
+      </p>
+      {%- endfor -%}
+    </div>
+    {%- endfor -%}
     <p class="sum-actions"><a class="sum-pill sum-pill-ghost" href="{{ '/footprint/' | relative_url }}"><span data-en="See them on the map">在地图上看</span> <span aria-hidden="true">↗</span></a></p>
   </section>
 
-  <!-- About -->
+  <!-- 06 About -->
   <section class="sum-section sum-about" id="about" aria-labelledby="aboutTitle">
     <header class="sum-head">
-      <p class="sum-eyebrow">06</p>
-      <h2 class="sum-h2" id="aboutTitle" data-en="About">关于</h2>
+      <p class="sum-eyebrow"><span class="sum-num">06</span></p>
+      <h2 class="sum-h2" id="aboutTitle" aria-label="About 关于"><span class="sum-h2-en" data-morph="h">About</span> <span class="sum-h2-zh" data-en="the one writing">关于</span></h2>
     </header>
-    <p class="sum-about-text">Exploring the intersection of data, design, and storytelling. I believe in the power of clean code and clear thinking.</p>
-    <blockquote class="sum-quote"><p>靈臺方寸，未敢隨時俯仰。</p></blockquote>
-    <p class="sum-about-meta">Xiamen University Malaysia · B.Sc. Data Science · Sepang, Malaysia</p>
+    <p class="sum-about-text" data-reveal>Exploring the intersection of data, design, and storytelling. I believe in the power of clean code and clear thinking.</p>
+    <blockquote class="sum-quote" data-reveal style="--i:1"><p>靈臺方寸，未敢隨時俯仰。</p></blockquote>
+    <p class="sum-about-meta" data-reveal style="--i:2">Xiamen University Malaysia · B.Sc. Data Science · Sepang, Malaysia</p>
     <div class="sum-glow-pill-wrap">
       <a class="sum-glow-pill" href="{{ '/about/' | relative_url }}"><span data-en="More about me">更多关于我</span> <span aria-hidden="true">↗</span></a>
     </div>
