@@ -2303,3 +2303,63 @@ html.qlog-en .fp-heading .fp-eyebrow { letter-spacing: 0.14em; text-transform: u
 @media (max-width: 849px) {
   .qlog-post .post-footer-editorial .share-bar { margin-left: 0; }
 }
+
+/* ==============================
+   MORE STYLES: the 「更多风格」 popover (assets/js/qlog-styles.js) and its /styles/ page.
+   The list is _includes/style-menu.html, one entry per look in _data/styles.yml.
+   ============================== */
+.qlog-styles ul { list-style: none; margin: 0; padding: 0; }
+.qlog-styles a { display: grid; gap: 0.15rem; text-decoration: none; color: var(--text-1); border: 0; }
+.qlog-styles-name { font-family: var(--ff-serif); font-size: 1.02rem; font-weight: 600; }
+.qlog-styles-note { font-size: 0.8rem; line-height: 1.45; color: var(--text-2); }
+.qlog-styles a[aria-current] .qlog-styles-name::after { content: " ✓"; color: var(--text-2); font-weight: 400; }
+
+.qlog-styles-popover {
+  position: fixed;
+  z-index: 1100;                 /* above the top bar and the phone drawer */
+  width: min(19rem, calc(100vw - 2rem));
+  padding: 0.4rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--main-bg, var(--bg-alt)) 88%, transparent);
+  border: 1px solid var(--qlog-platter-line, var(--border));
+  box-shadow: 0 18px 48px -18px var(--qlog-glass-shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top center;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  &.is-open { opacity: 1; transform: none; }
+  li + li { margin-top: 0.15rem; }
+  a { padding: 0.65rem 0.85rem; border-radius: 0.9rem; }
+  a:hover, a:focus-visible { background: var(--qlog-platter); }
+  a:focus-visible { outline: 2px solid var(--text-1); outline-offset: -2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qlog-styles-popover { transition: none; }
+}
+
+.styles-page {
+  .styles-lede { color: var(--text-2); max-width: 34rem; margin: 0.5rem 0 2rem; }
+  .qlog-styles-gallery ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.25rem; }
+  .qlog-styles-gallery a {
+    gap: 0.35rem;
+    padding: 0 0 1rem;
+    border-radius: 1rem;
+    transition: transform 0.25s ease;
+    &:hover { transform: translateY(-3px); }
+  }
+  .qlog-styles-cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background-size: cover;
+    background-position: 50% 25%;
+    border-radius: 1rem;
+    margin-bottom: 0.6rem;
+    background-color: var(--bg-alt);
+  }
+  .qlog-styles-name { font-size: 1.3rem; }
+}

@@ -1,0 +1,29 @@
+{%- comment -%}
+  A post in a chapter's list: a numbered, typographic row. Only a post that has its own photo shows a
+  picture (that photo, as a small tilted print); nothing is borrowed from the paintings.
+{%- endcomment -%}
+{%- assign p = include.post -%}
+{%- assign shot = nil -%}
+{%- if p.content contains '<img' -%}
+  {%- assign after = p.content | split: '<img' -%}
+  {%- assign src = after[1] | split: 'src="' -%}
+  {%- assign src = src[1] | split: '"' | first -%}
+  {%- assign head = src | slice: 0, 8 -%}
+  {%- if head == '/assets/' -%}{%- assign shot = src -%}{%- endif -%}
+{%- endif -%}
+<li class="ed-plate{% if shot %} ed-plate-photo{% endif %}">
+  <a href="{{ '/editions' | append: p.url | relative_url }}">
+    <span class="ed-plate-no">{% if include.index < 10 %}0{% endif %}{{ include.index }}</span>
+    <span class="ed-plate-body">
+      <span class="ed-plate-title">{{ p.title }}</span>
+      <span class="ed-plate-ex">{{ p.description | default: p.excerpt | strip_html | strip_newlines | truncate: 96 }}</span>
+    </span>
+    {%- if shot -%}
+    <span class="ed-plate-print"><img src="{{ shot | relative_url }}" alt="" loading="lazy" decoding="async"></span>
+    {%- endif -%}
+    <span class="ed-plate-end">
+      <time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: '%Y · %m · %d' }}</time>
+      <span class="ed-plate-go" aria-hidden="true">↗</span>
+    </span>
+  </a>
+</li>

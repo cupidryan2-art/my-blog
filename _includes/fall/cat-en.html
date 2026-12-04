@@ -1,0 +1,9 @@
+{%- comment -%}English name for a category in the Fall '26 look (falls back to the category itself).{%- endcomment -%}
+{%- case include.name -%}
+{%- when '随笔' -%}Essays
+{%- when 'math' -%}Math
+{%- when '论文' -%}Papers
+{%- when '读书' -%}Reading
+{%- when 'music' -%}Music
+{%- else -%}{{ include.name }}
+{%- endcase -%}
