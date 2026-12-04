@@ -1,10 +1,11 @@
 # Editions look (/editions/): the masthead, the chapters, and the paintings they open with.
 # A post goes into the first chapter that lists one of its categories (in the post's own order);
 # a post no chapter claims goes into the chapter marked rest: true. _plugins/editions.rb sorts them.
-title: Qlog 画册
-title_en: Qlog Editions
-issue: 冬季号 · 2026
-issue_en: Winter ’26
+# Named like its siblings (Qlog Editions · Spring ’26 / Fall ’26): the brand, then the season.
+title: Qlog Editions
+season: 冬
+season_en: Winter
+year: "’26"
 lead: 一年的文字与远方。
 lead_en: A year of writing, and of far-off places.
 

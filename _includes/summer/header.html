@@ -5,6 +5,11 @@
     <span class="sum-brand-edition" data-en="Summer ’26">夏夜 ’26</span>
   </a>
   <div class="sum-bar-tools">
+    {%- comment -%} 更多风格: opens the list of the blog's looks (_includes/style-menu.html, below the bar). {%- endcomment -%}
+    <button class="sum-icon-btn sum-styles-btn" type="button" data-qlog-styles aria-label="更多风格 / More styles">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+      <span class="qlog-zh">更多风格</span><span class="qlog-en" lang="en">More styles</span>
+    </button>
     <button class="sum-icon-btn" id="sumLang" type="button" aria-label="中 / EN">
       <span class="sum-lang-zh">中</span><span class="sum-lang-sep">/</span><span class="sum-lang-en">EN</span>
     </button>
@@ -15,3 +20,5 @@
     <a class="sum-pill sum-pill-solid" href="{{ '/' | relative_url }}" data-en="Classic">经典版</a>
   </div>
 </header>
+{% include style-menu.html current="summer" class="sum-styles" popover=true bilingual=true %}
+<script src="{{ '/assets/js/qlog-styles.js' | relative_url }}" defer></script>

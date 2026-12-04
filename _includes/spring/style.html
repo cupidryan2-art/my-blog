@@ -446,4 +446,32 @@ body.sp-body {
   .sp-hero-foot { animation: none; }
   .sp-cover--next .sp-next-title { transition: none; }
 }
+
+/* ---------- 更多风格: the button in the bar and its sheet (_includes/style-menu.html) ---------- */
+html[lang^="en"] :is(.sp-styles-btn, .sp-styles) .qlog-zh, html:not([lang^="en"]) :is(.sp-styles-btn, .sp-styles) .qlog-en { display: none; }
+.sp-styles-btn {
+  display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px 0 11px;
+  border: 0; border-radius: 999px; background: transparent; color: inherit; cursor: pointer;
+  font: italic 400 17px/1 var(--sp-font); white-space: nowrap;
+}
+.sp-styles-btn:hover, .sp-styles-btn[aria-expanded="true"] { background: var(--sp-line); }
+.sp-styles-btn svg { width: 17px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.sp-gl .sp-bar:not(.is-solid) .sp-styles-btn svg { filter: drop-shadow(0 1px 5px var(--sp-shade)); }
+.sp-styles {
+  position: fixed; z-index: 40; box-sizing: border-box; width: min(304px, calc(100vw - 24px)); padding: 8px;
+  border-radius: 22px; background: var(--sp-surface); color: var(--sp-surface-ink);
+  box-shadow: 0 0 0 1px var(--sp-line), 0 26px 60px -26px var(--sp-shadow);
+  font-family: var(--sp-font);
+}
+.sp-styles[hidden] { display: none; }
+.sp-styles ul { list-style: none; margin: 0; padding: 0; }
+.sp-styles a { display: grid; gap: 3px; padding: 10px 14px 11px; border-radius: 15px; color: inherit; text-decoration: none; }
+.sp-styles a:hover, .sp-styles a:focus-visible { background: var(--sp-line); outline: none; }
+.sp-styles .qlog-styles-name { font: italic 400 25px/1.05 var(--sp-display); }
+.sp-styles .qlog-styles-note { font-size: 15px; line-height: 1.3; opacity: .62; }
+.sp-styles a[aria-current] .qlog-styles-name::after { content: " ✿"; font-style: normal; font-size: .7em; color: var(--sp-focus); }
+@media (max-width: 860px) {
+  .sp-styles-btn { width: 36px; padding: 0; justify-content: center; }
+  .sp-styles-btn span { display: none; }
+}
 </style>

@@ -1,32 +1,23 @@
 {%- comment -%}
   「更多风格 / More styles」: one link per entry in _data/styles.yml (no hard-coded list; _plugins/styles.rb
   keeps only the styles that exist in this build).
-  On a post (or a style's copy of a post, which carries qlog_post_url) each link opens the same post in that
-  style: its own copy (`posts:`) or its reader page (`reader:`, `reader_key:`); otherwise the style's home (`url:`).
+  On a post, or a style's own page for a post (it names the post in qlog_post_url or spring_post), each
+  link opens the same post in that style where the style can show it (site.data.style_links, worked out
+  by _plugins/styles.rb); otherwise the style's home.
   include.current = id of the style this page belongs to; include.id = element id (unique per page).
   include.bilingual = print both languages and let CSS pick by <html lang> (for pages that do not run
   assets/js/qlog-lang.js); otherwise the English text rides in data-en as everywhere else.
   assets/js/qlog-styles.js turns it into a popover for [data-qlog-styles] triggers.
 {%- endcomment -%}
-{%- assign here_post = page.qlog_post_url -%}
+{%- assign here_post = page.qlog_post_url | default: page.spring_post -%}
 {%- if here_post == nil and page.collection == 'posts' -%}{%- assign here_post = page.url -%}{%- endif -%}
-{%- assign here_doc = nil -%}
-{%- if here_post -%}{%- assign here_doc = site.posts | where: "url", here_post | first -%}{%- endif -%}
+{%- assign here_links = nil -%}
+{%- if here_post -%}{%- assign here_key = here_post | url_decode -%}{%- assign here_links = site.data.style_links[here_key] -%}{%- endif -%}
 <nav class="qlog-styles{% if include.class %} {{ include.class }}{% endif %}" id="{{ include.id | default: 'qlogStyles' }}" aria-label="更多风格" data-en-aria-label="More styles"{% if include.popover %} hidden{% endif %}>
   <ul>
     {%- for style in site.data.styles -%}
-    {%- if here_post and style.posts != nil -%}
-      {%- assign href = style.posts | append: here_post -%}
-    {%- elsif here_doc and style.reader -%}
-      {%- if style.reader_key == 'slug' -%}
-        {%- assign key = here_post | split: '/' | last -%}
-      {%- else -%}
-        {%- assign key = here_doc.date | date: '%Y%m%d%H%M' -%}
-      {%- endif -%}
-      {%- assign href = style.reader | append: key -%}
-    {%- else -%}
-      {%- assign href = style.url -%}
-    {%- endif -%}
+    {%- assign href = style.url -%}
+    {%- if here_links -%}{%- assign href = here_links[style.id] | default: style.url -%}{%- endif -%}
     <li>
       <a href="{{ href | relative_url }}" data-style="{{ style.id }}"{% if style.id == include.current %} aria-current="true"{% endif %}>
         {%- if include.covers and style.cover -%}

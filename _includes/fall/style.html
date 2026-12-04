@@ -233,4 +233,38 @@ html:not(.fl-js) .fl-window { background: var(--fl-panel); border: 1px solid var
   .fl-marquee-track { animation: none; }
   .fl-card, .fl-ch-title, .fl-leaving main, .fl-leaving .fl-foot { transition: none; }
 }
+
+/* ---------- 更多风格: the nav item and its index panel (_includes/style-menu.html) ---------- */
+html.fl-en .fl-styles .qlog-zh, html:not(.fl-en) .fl-styles .qlog-en { display: none; }
+.fl-styles-btn {
+  appearance: none; -webkit-appearance: none; margin: 0; padding: 6px 10px; border: 0; border-radius: 999px;
+  background: transparent; color: inherit; cursor: pointer; white-space: nowrap;
+  font: 500 14px/1 var(--fl-display); font-variation-settings: "wdth" 88;
+}
+.fl-styles-btn i { font-style: normal; }
+.fl-styles-btn:hover { background: var(--fl-line); }
+.fl-styles-btn[aria-expanded="true"] { background: var(--fl-on); color: var(--fl-ink); }
+.fl-styles {
+  position: fixed; z-index: 60; box-sizing: border-box; width: min(320px, calc(100vw - 20px)); padding: 0;
+  border: 1px solid var(--fl-line); border-radius: 4px; background: var(--fl-panel); color: var(--fl-on);
+  box-shadow: 0 24px 60px -20px var(--fl-ink);
+}
+.fl-styles[hidden] { display: none; }
+.fl-styles ul { list-style: none; margin: 0; padding: 0; counter-reset: fl-style; }
+.fl-styles li { counter-increment: fl-style; }
+.fl-styles li + li { border-top: 1px solid var(--fl-line); }
+.fl-styles a {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 3px 8px; align-items: baseline;
+  padding: 11px 14px 12px; color: inherit; text-decoration: none;
+}
+.fl-styles a::before { content: counter(fl-style, decimal-leading-zero); grid-row: span 2; font: 500 11px/1.5 var(--fl-mono); color: var(--fl-on-faint); }
+.fl-styles a:hover, .fl-styles a:focus-visible { background: var(--fl-card-hover); outline: none; }
+.fl-styles .qlog-styles-name { font: 600 16px/1.1 var(--fl-display); font-variation-settings: "wdth" 88; }
+.fl-styles .qlog-styles-note { grid-column: 2; font: 400 11.5px/1.45 var(--fl-mono); color: var(--fl-on-muted); }
+.fl-styles a[aria-current]::before { color: var(--fl-teal); }
+.fl-styles a[aria-current] .qlog-styles-name::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; background: var(--fl-teal); vertical-align: 1px; }
+@media (max-width: 520px) {
+  .fl-styles-btn { padding: 6px 7px; font-size: 13.5px; }
+  .fl-styles-btn i { display: none; }
+}
 </style>

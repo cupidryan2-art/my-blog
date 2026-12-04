@@ -9,6 +9,8 @@
     <a href="{{ '/' | relative_url }}"><span class="zh">博客</span><span class="en">Blog</span></a>
     <a href="{{ '/archives/' | relative_url }}"><span class="zh">归档</span><span class="en">Archive</span></a>
     <a href="{{ '/about/' | relative_url }}"><span class="zh">关于</span><span class="en">About</span></a>
+    {%- comment -%} 更多风格: opens the list of the blog's looks (_includes/style-menu.html, below the bar). {%- endcomment -%}
+    <button class="fl-styles-btn" type="button" data-qlog-styles aria-label="更多风格 / More styles"><span class="zh"><i>更多</i>风格</span><span class="en"><i>More </i>styles</span></button>
   </nav>
   <div class="fl-tools">
     <button id="flLang" class="fl-tool" type="button" aria-label="Switch to English">
@@ -20,3 +22,5 @@
     </button>
   </div>
 </header>
+{% include style-menu.html current="fall" class="fl-styles" popover=true bilingual=true %}
+<script src="{{ '/assets/js/qlog-styles.js' | relative_url }}" defer></script>

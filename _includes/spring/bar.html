@@ -9,6 +9,11 @@
     <a href="{{ '/spring/' | relative_url }}#archive" data-en="Index">索引</a>
   </nav>
   <div class="sp-bar-tools">
+    {%- comment -%} 更多风格: opens the list of the blog's looks (_includes/style-menu.html, below the bar). {%- endcomment -%}
+    <button class="sp-styles-btn" type="button" data-qlog-styles aria-label="更多风格 / More styles">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+      <span class="qlog-zh">更多风格</span><span class="qlog-en" lang="en">More styles</span>
+    </button>
     <button class="sp-icon-btn" id="spLang" type="button" aria-label="Switch to English" data-en-label="切换到中文"><span aria-hidden="true" data-en="中">EN</span></button>
     <button class="sp-icon-btn" id="spMode" type="button" aria-label="切换深浅色" data-en-label="Toggle light / dark">
       <svg class="sp-i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
@@ -17,3 +22,5 @@
     <a class="sp-pill" href="{{ '/' | relative_url }}" data-en="Classic blog">回到博客</a>
   </div>
 </header>
+{% include style-menu.html current="spring" class="sp-styles" popover=true bilingual=true %}
+<script src="{{ '/assets/js/qlog-styles.js' | relative_url }}" defer></script>
