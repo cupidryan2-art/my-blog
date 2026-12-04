@@ -1,10 +1,16 @@
 # The blog's looks, listed in the 「更多风格 / More styles」 menu (_includes/style-menu.html) and on /styles/.
 # Adding a style = adding an entry here; the menu has no hard-coded list.
+# An entry only shows once its home page exists in the build (_plugins/styles.rb drops the rest), so a
+# style can be listed here before its branch is merged.
 #   url:    the style's home page.
 #   posts:  where the style keeps its copy of each post, as a prefix put before post.url
-#           ("" = the post itself). Leave it out if the style has no per-post pages; then a post page
-#           links to the style's home instead.
+#           ("" = the post itself).
+#   reader: for a style with one reader page for all posts: the link up to the post's id; the post's
+#           date as %Y%m%d%H%M is appended (Summer: /summer/read/#p202512141200).
+#           With neither posts nor reader, a post page links to the style's home.
 #   cover:  preview image on /styles/ (optional).
+# Pages under a style's url that have no 「更多风格」 button of their own get a small floating one
+# (_includes/style-switch.html, added by _plugins/styles.rb).
 - id: classic
   name: 默认
   name_en: Default
@@ -13,6 +19,29 @@
   url: /
   posts: ""
   cover: /assets/video/hero-dusk-poster.jpg
+
+- id: spring
+  name: 春
+  name_en: Spring
+  note: 会动的手绘封面，分章重读
+  note_en: A living painted cover, read in chapters
+  url: /spring/
+  cover: /assets/spring/img/essays.webp
+
+- id: summer
+  name: 夏夜
+  name_en: Summer Night
+  note: 夏夜霓虹、落日与逐字动画
+  note_en: Neon summer night, a setting sun and letter-by-letter motion
+  url: /summer/
+  reader: /summer/read/#p
+
+- id: fall
+  name: 秋
+  name_en: Fall
+  note: 文章图谱与写作曲线
+  note_en: A graph of the posts and a writing curve
+  url: /fall/
 
 - id: editions
   name: 画册

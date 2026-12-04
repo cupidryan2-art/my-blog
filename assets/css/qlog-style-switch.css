@@ -1,0 +1,56 @@
+/* The floating 「更多风格 / More styles」 button and its menu (_includes/style-switch.html), for styles
+   that have no such button of their own. Self-contained: these pages load none of the default look's CSS.
+   Colours are tokens on the two roots; dark follows the page's data-mode, else the system. */
+.qlog-switch, .qlog-switch-menu {
+  --qs-bg: rgba(20, 20, 22, 0.78);
+  --qs-fg: #f5f2ea;
+  --qs-fg-2: rgba(245, 242, 234, 0.68);
+  --qs-line: rgba(245, 242, 234, 0.2);
+  --qs-hover: rgba(245, 242, 234, 0.12);
+  --qs-mark: #f0b98a;
+  --qs-shadow: rgba(0, 0, 0, 0.4);
+  font: 500 14px/1.3 ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.01em;
+}
+html[lang^="en"] .qlog-switch .qlog-zh, html[lang^="en"] .qlog-switch-menu .qlog-zh,
+html:not([lang^="en"]) .qlog-switch .qlog-en, html:not([lang^="en"]) .qlog-switch-menu .qlog-en { display: none; }
+
+.qlog-switch {
+  position: fixed; z-index: 2147483000;
+  left: max(10px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom));
+}
+.qlog-switch-btn {
+  appearance: none; -webkit-appearance: none; margin: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 0.5em;
+  padding: 0.5em 0.85em; border-radius: 999px; font-size: 13px; line-height: 1.2;
+  border: 1px solid var(--qs-line); background: var(--qs-bg); color: var(--qs-fg);
+  font-family: inherit; font-weight: inherit; letter-spacing: inherit;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 8px 24px -10px var(--qs-shadow);
+  opacity: 0.82; transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.qlog-switch-btn:hover, .qlog-switch-btn:focus-visible, .qlog-switch-btn[aria-expanded="true"] { opacity: 1; transform: translateY(-2px); }
+.qlog-switch-btn:focus-visible { outline: 2px solid var(--qs-fg); outline-offset: 3px; }
+
+.qlog-switch-menu {
+  position: fixed; z-index: 2147483001; box-sizing: border-box;
+  width: min(18.5rem, calc(100vw - 2rem)); padding: 6px; border-radius: 16px;
+  border: 1px solid var(--qs-line); background: var(--qs-bg); color: var(--qs-fg);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 24px 60px -20px var(--qs-shadow);
+}
+.qlog-switch-menu[hidden] { display: none; }
+.qlog-switch-menu ul { list-style: none; margin: 0; padding: 0; }
+.qlog-switch-menu li { margin: 0; padding: 0; }
+.qlog-switch-menu li + li { margin-top: 2px; }
+.qlog-switch-menu a {
+  display: grid; gap: 2px; padding: 9px 12px; border-radius: 11px;
+  color: inherit; text-decoration: none;
+}
+.qlog-switch-menu a:hover, .qlog-switch-menu a:focus-visible { background: var(--qs-hover); outline: none; }
+.qlog-switch-menu .qlog-styles-name { font-size: 15px; font-weight: 650; }
+.qlog-switch-menu .qlog-styles-note { font-size: 12.5px; color: var(--qs-fg-2); }
+.qlog-switch-menu a[aria-current] .qlog-styles-name::after { content: " ✓"; color: var(--qs-mark); }
+
+@media (prefers-reduced-motion: reduce) { .qlog-switch-btn { transition: none; } }
+@media print { .qlog-switch, .qlog-switch-menu { display: none; } }

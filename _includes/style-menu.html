@@ -1,17 +1,25 @@
 {%- comment -%}
-  「更多风格 / More styles」: one link per entry in _data/styles.yml (no hard-coded list).
+  「更多风格 / More styles」: one link per entry in _data/styles.yml (no hard-coded list; _plugins/styles.rb
+  keeps only the styles that exist in this build).
   On a post (or a style's copy of a post, which carries qlog_post_url) each link opens the same post in that
-  style when the style has per-post pages (`posts:`); otherwise it opens the style's home (`url:`).
+  style: its own copy (`posts:`) or its reader page (`reader:`); otherwise the style's home (`url:`).
   include.current = id of the style this page belongs to; include.id = element id (unique per page).
+  include.bilingual = print both languages and let CSS pick by <html lang> (for pages that do not run
+  assets/js/qlog-lang.js); otherwise the English text rides in data-en as everywhere else.
   assets/js/qlog-styles.js turns it into a popover for [data-qlog-styles] triggers.
 {%- endcomment -%}
 {%- assign here_post = page.qlog_post_url -%}
 {%- if here_post == nil and page.collection == 'posts' -%}{%- assign here_post = page.url -%}{%- endif -%}
+{%- assign here_doc = nil -%}
+{%- if here_post -%}{%- assign here_doc = site.posts | where: "url", here_post | first -%}{%- endif -%}
 <nav class="qlog-styles{% if include.class %} {{ include.class }}{% endif %}" id="{{ include.id | default: 'qlogStyles' }}" aria-label="更多风格" data-en-aria-label="More styles"{% if include.popover %} hidden{% endif %}>
   <ul>
     {%- for style in site.data.styles -%}
     {%- if here_post and style.posts != nil -%}
       {%- assign href = style.posts | append: here_post -%}
+    {%- elsif here_doc and style.reader -%}
+      {%- assign stamp = here_doc.date | date: '%Y%m%d%H%M' -%}
+      {%- assign href = style.reader | append: stamp -%}
     {%- else -%}
       {%- assign href = style.url -%}
     {%- endif -%}
@@ -22,8 +30,13 @@
         link (a link inside this link) and add the base path a second time. {%- endcomment -%}
         <span class="qlog-styles-cover" aria-hidden="true" style="background-image: url('{{ style.cover | relative_url }}')"></span>
         {%- endif -%}
+        {%- if include.bilingual -%}
+        <span class="qlog-styles-name"><span class="qlog-zh">{{ style.name }}</span><span class="qlog-en" lang="en">{{ style.name_en }}</span></span>
+        <span class="qlog-styles-note"><span class="qlog-zh">{{ style.note }}</span><span class="qlog-en" lang="en">{{ style.note_en }}</span></span>
+        {%- else -%}
         <span class="qlog-styles-name" data-en="{{ style.name_en | escape }}">{{ style.name }}</span>
         <span class="qlog-styles-note" data-en="{{ style.note_en | escape }}">{{ style.note }}</span>
+        {%- endif -%}
       </a>
     </li>
     {%- endfor -%}

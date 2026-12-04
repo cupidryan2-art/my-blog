@@ -1,0 +1,18 @@
+{%- comment -%}
+  A floating 「更多风格 / More styles」 button with its menu, for a style whose pages have no such button
+  of their own. _plugins/styles.rb adds it to every page under a style's url that lacks a
+  [data-qlog-styles] trigger, so a new style is switchable without editing its layouts; give a style its
+  own trigger (any element with data-qlog-styles, plus the style-menu include) and this one stays away.
+  It brings its own small stylesheet and prints both languages (CSS picks by <html lang>), because these
+  pages share neither the default look's CSS nor assets/js/qlog-lang.js.
+  include.current = the style's id in _data/styles.yml.
+{%- endcomment -%}
+<link rel="stylesheet" href="{{ '/assets/css/qlog-style-switch.css' | relative_url }}">
+<div class="qlog-switch">
+  <button type="button" class="qlog-switch-btn" data-qlog-styles>
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3.5h12M2 8h12M2 12.5h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <span class="qlog-zh">更多风格</span><span class="qlog-en" lang="en">More styles</span>
+  </button>
+</div>
+{% include style-menu.html current=include.current id="qlogStyles" class="qlog-switch-menu" popover=true bilingual=true %}
+<script src="{{ '/assets/js/qlog-styles.js' | relative_url }}" defer></script>
