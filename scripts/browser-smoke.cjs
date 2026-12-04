@@ -189,19 +189,37 @@ const path = require('node:path');
     assert.ok(await page.locator('#qlogToc a').count() > 3);
     assert.equal(await page.locator('script[src*=twikoo]').count(), 0);
     // ---- Fall '26 look (/fall/: _layouts/fall, _includes/fall, assets/fall) ----
-    // Every post sits in a numbered chapter and on the graph; the mode and 中/EN switches share the default
-    // look's storage keys; nothing overflows or is clipped at 375, 1280 or a short 1000×490 window, light or dark.
+    // A fixed canvas stage draws the post graph (chapter hubs → posts → paragraphs); its post nodes open the post.
+    // Scrolling tints the page with each chapter's colour and lights the chapter titles. The mode and 中/EN switches
+    // share the default look's storage keys; nothing overflows or is clipped at 375, 1280 or 1000×490, light or dark.
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
     await page.evaluate(() => sessionStorage.removeItem('mode'));
     await page.goto(origin + '/fall/');
     const fallCards = await page.locator('.fl-card[data-url]').count();
     assert.equal(fallCards, Number(await page.locator('.fl-stat-big').innerText()), 'fall: one card per post');
     const fallChapters = await page.locator('.fl-ch').count();
     assert.ok(fallChapters > 0 && fallChapters === await page.locator('.fl-index a').count(), 'fall: index lists every chapter');
-    assert.deepEqual(await page.locator('.fl-index a, .fl-toc a').evaluateAll(as => as.filter(a => !document.getElementById(a.getAttribute('href').slice(1))).length), 0, 'fall: chapter links have targets');
-    await page.waitForFunction(n => document.querySelectorAll('#flGraph .fl-g-node').length === n, fallCards);
-    assert.equal(await page.locator('#flGraph .fl-g-hub').count(), fallChapters, 'fall: a graph hub per chapter');
-    assert.ok(await page.locator('#flCurve .fl-curve-line').count() === 1, 'fall: cumulative curve drawn');
+    assert.equal(await page.locator('.fl-index a, .fl-toc a').evaluateAll(as => as.filter(a => !document.getElementById(a.getAttribute('href').slice(1))).length), 0, 'fall: chapter links have targets');
+    await page.waitForFunction(() => Number(document.getElementById('flStage').dataset.frames) > 5);
+    assert.ok(Number(await page.locator('#flStage').getAttribute('data-nodes')) > fallCards + fallChapters, 'fall: graph has hubs, posts and paragraphs');
+    // A post node on the stage is a link: clicking it opens that post.
+    const fallFirst = await page.locator('.fl-card[data-url]').first().getAttribute('data-url');
+    const fallAt = await page.evaluate(url => window.QlogFall.nodeAt(url), fallFirst);
+    assert.ok(fallAt && fallAt.x > 0 && fallAt.x < 1280 && fallAt.y > 0 && fallAt.y < 900, 'fall: post node on screen ' + JSON.stringify(fallAt));
+    await page.mouse.move(fallAt.x, fallAt.y);
+    await page.mouse.click(fallAt.x, fallAt.y);
+    await page.waitForURL(u => u.pathname === new URL(fallFirst, origin + '/').pathname);
+    await page.goto(origin + '/fall/');
+    await page.waitForFunction(() => Number(document.getElementById('flStage').dataset.frames) > 5);
+    // Chapters: the title lights up, and the page takes the chapter's colour.
+    await page.locator('#ch-1').scrollIntoViewIfNeeded();
+    await page.locator('#ch-1 .fl-ch-title.is-lit').waitFor();
+    if (fallChapters > 1) {
+      await page.locator('#ch-2').evaluate(el => el.scrollIntoView());
+      await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(112, 0, 169)');
+    }
+    await page.evaluate(() => scrollTo(0, 0));
     const fallScheme = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     await page.locator('#flMode').click();
     const flipped = fallScheme === 'dark' ? 'light' : 'dark';
@@ -217,24 +235,25 @@ const path = require('node:path');
       await page.setViewportSize({ width, height });
       for (const mode of ['light', 'dark']) {
         await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
-        await page.evaluate(mode => sessionStorage.setItem('mode', mode), mode);
+        await page.evaluate(mode => { sessionStorage.setItem('mode', mode); scrollTo(0, 0); }, mode);
         await page.reload();
-        await page.waitForFunction(n => document.querySelectorAll('#flGraph .fl-g-node').length === n, fallCards);
-        assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), mode === 'light' ? 'rgb(243, 240, 231)' : 'rgb(10, 26, 114)', `fall ${width}x${height} ${mode}: background`);
+        await page.waitForFunction(() => Number(document.getElementById('flStage').dataset.frames) > 3);
+        assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), mode === 'light' ? 'rgb(10, 34, 176)' : 'rgb(4, 16, 106)', `fall ${width}x${height} ${mode}: background`);
         const fit = await page.evaluate(() => {
           const vw = document.documentElement.clientWidth;
-          const out = [...document.querySelectorAll('.fl-bar *, .fl-hero, .fl-rail > *, .fl-graph, .fl-figure, .fl-ch-title, .fl-card, .fl-foot > *')]
+          const out = [...document.querySelectorAll('.fl-bar *, .fl-hero, .fl-rail > *, .fl-window, .fl-ch-title, .fl-card, .fl-foot > *')]
             .filter(el => el.getClientRects().length && !el.closest('svg'))
             .filter(el => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; })
             .map(el => el.className.baseVal === undefined ? el.className : el.className.baseVal);
-          const clipped = [...document.querySelectorAll('.fl-card-title, .fl-ch-title, .fl-figure-n, .fl-stat-big, .fl-bar-nav a, .fl-tool')]
+          const clipped = [...document.querySelectorAll('.fl-card-title, .fl-ch-title, .fl-stat-big, .fl-bar-nav a, .fl-tool')]
             .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.className);
           const hero = document.querySelector('.fl-hero').getBoundingClientRect();
           const word = [...document.querySelectorAll('.fl-word svg')].find(s => s.getClientRects().length).querySelector('text').getBoundingClientRect();
-          return { scroll: document.documentElement.scrollWidth <= innerWidth, out, clipped,
+          const win = document.getElementById('flWindow').getBoundingClientRect();
+          return { scroll: document.documentElement.scrollWidth <= innerWidth, out, clipped, window: win.height >= 200,
             word: word.top >= hero.top - 1 && word.bottom <= hero.bottom + 1 && word.left >= hero.left - 1 && word.right <= hero.right + 1 };
         });
-        assert.deepEqual(fit, { scroll: true, out: [], clipped: [], word: true }, `fall ${width}x${height} ${mode}: overflow or clipping`);
+        assert.deepEqual(fit, { scroll: true, out: [], clipped: [], window: true, word: true }, `fall ${width}x${height} ${mode}: overflow or clipping`);
         await page.screenshot({ path: path.join(output, `fall-${width}x${height}-${mode}.png`) });
         await page.screenshot({ path: path.join(output, `fall-${width}x${height}-${mode}-full.png`), fullPage: true });
       }

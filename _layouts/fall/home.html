@@ -1,9 +1,9 @@
 {%- comment -%}
-  Fall '26 look (/fall/): a standalone page, not built on Chirpy's default layout, so it carries its own head
-  (seo-tag for canonical/OG, noindex on the mirror builds, favicons). Posts are read from site.posts and grouped
-  into numbered chapters by their first category; every card links to the post itself.
-  Colours are semantic variables in _includes/fall/style.html (light: paper + cobalt; dark: cobalt night).
-  Interaction lives in assets/fall/fall.js (graph, curve, mode and 中/EN switches); the page works without it.
+  Fall '26 look (/fall/). A standalone page (own head: seo-tag canonical/OG, noindex on mirror builds, favicons).
+  One fixed canvas (assets/fall/fall.js) draws the whole stage behind the page: the post graph in the hero window,
+  which on scroll opens to the full screen, flies to each chapter's hub and tints the page with the chapter colour.
+  The graph is built from the cards below: chapter (first category) → post → its paragraphs (data-frags).
+  Colours and fonts are CSS variables in _includes/fall/style.html; the page reads fine without the script.
 {%- endcomment -%}
 {%- assign posts = site.posts -%}
 {%- assign total = posts | size -%}
@@ -16,39 +16,37 @@
 {%- endfor -%}
 {%- assign groups = posts | group_by_exp: "p", "p.categories | first" | sort: "size" | reverse -%}
 {%- assign chapters = groups | size -%}
-{%- assign tag_count = site.tags | size -%}
 {%- assign first_s = oldest.date | date: "%s" | plus: 0 -%}
 {%- assign now_s = site.time | date: "%s" | plus: 0 -%}
 {%- assign days = now_s | minus: first_s | divided_by: 86400 -%}
-{%- if words >= 10000 -%}{%- assign words_k = words | divided_by: 1000 -%}{%- capture words_short -%}{{ words_k }}K+{%- endcapture -%}
-{%- else -%}{%- capture words_short -%}{{ words }}{%- endcapture -%}{%- endif -%}
 <!DOCTYPE html>
 <html lang="zh-CN" class="fl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#1430c2">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#050e48">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0a22b0">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04106a">
   <title>{{ page.title }} | {{ site.title }}</title>
   {% seo title=false %}
   {%- if site.qlog_noindex %}
   <meta name="robots" content="noindex,follow">
   {%- endif %}
   {% include favicons.html %}
-  <script>(function(d){try{var m=sessionStorage.getItem('mode');if(m==='dark'||m==='light')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('fl-en')}}catch(e){}})(document.documentElement)</script>
+  <script>(function(d){d.classList.add('fl-js');try{var m=sessionStorage.getItem('mode');if(m==='dark'||m==='light')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('fl-en')}}catch(e){}})(document.documentElement)</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&amp;family=Geist+Mono:wght@300..600&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&amp;family=Instrument+Serif:ital@0;1&amp;family=Martian+Mono:wdth,wght@75..112.5,100..800&amp;family=ZCOOL+QingKe+HuangYou&amp;family=Noto+Serif+SC:wght@400;600&amp;display=swap">
   {% include fall/style.html %}
   <script defer src="{{ '/assets/fall/fall.js' | relative_url }}"></script>
 </head>
 <body>
-<a class="fl-skip" href="#fl-main"><span class="zh">跳到正文</span><span class="en">Skip to content</span></a>
+<canvas id="flStage" class="fl-stage" aria-hidden="true"></canvas>
+<a class="fl-skip" href="#fl-chapters"><span class="zh">跳到正文</span><span class="en">Skip to content</span></a>
 
 <header class="fl-bar">
   <a class="fl-brand" href="{{ '/fall/' | relative_url }}">
-    <span class="fl-logo" aria-hidden="true">Q</span>
+    <svg class="fl-logo" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="2.4" fill="currentColor"/><g stroke="currentColor" stroke-width="1.2"><path d="M12 12 3.5 5M12 12l8.5-5.5M12 12l-6 9M12 12l7.5 7.5M12 12V2.5"/></g><g fill="currentColor"><rect x="2" y="3.6" width="3" height="3"/><rect x="19.4" y="5" width="3" height="3"/><rect x="4.4" y="19.6" width="3" height="3"/><circle cx="19.8" cy="19.8" r="1.6"/><circle cx="12" cy="2.4" r="1.4"/></g></svg>
     <span class="fl-brand-name">Qlog Editions</span>
     <span class="fl-brand-ed">Fall ’26</span>
   </a>
@@ -58,66 +56,60 @@
     <a href="{{ '/about/' | relative_url }}"><span class="zh">关于</span><span class="en">About</span></a>
   </nav>
   <div class="fl-tools">
-    <button id="flLang" class="fl-tool fl-tool-lang" type="button" aria-label="Switch to English">
+    <button id="flLang" class="fl-tool" type="button" aria-label="Switch to English">
       <span class="zh" aria-hidden="true">EN</span><span class="en" aria-hidden="true">中</span>
     </button>
     <button id="flMode" class="fl-tool" type="button" aria-label="切换深浅色 / Toggle light and dark">
-      <svg class="fl-ico-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
-      <svg class="fl-ico-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <svg class="fl-ico-moon" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <svg class="fl-ico-sun" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M5.3 18.7 7 17M17 7l1.7-1.7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     </button>
   </div>
 </header>
 
 <main id="fl-main">
-  <section class="fl-hero" aria-labelledby="fl-title">
+  <section class="fl-hero" id="fl-hero" aria-labelledby="fl-title">
     <h1 id="fl-title" class="fl-sr">Qlog Editions · Fall ’26 — Compounding</h1>
     <div class="fl-word" aria-hidden="true">
-      <svg class="fl-word-v" viewBox="0 0 232 1000" preserveAspectRatio="xMidYMax meet" focusable="false"><text x="-995" y="178" transform="rotate(-90)" textLength="990" lengthAdjust="spacingAndGlyphs">Compounding</text></svg>
-      <svg class="fl-word-h" viewBox="0 0 1000 262" preserveAspectRatio="xMinYMid meet" focusable="false"><text x="4" y="202" textLength="992" lengthAdjust="spacingAndGlyphs">Compounding</text></svg>
+      <svg class="fl-word-v" viewBox="0 0 232 1000" preserveAspectRatio="xMidYMax meet" focusable="false"><text x="-995" y="182" transform="rotate(-90)" textLength="990" lengthAdjust="spacingAndGlyphs"><tspan class="fl-word-a">Compound</tspan><tspan class="fl-word-b">ing</tspan></text></svg>
+      <svg class="fl-word-h" viewBox="0 0 1000 262" preserveAspectRatio="xMinYMid meet" focusable="false"><text x="4" y="204" textLength="990" lengthAdjust="spacingAndGlyphs"><tspan class="fl-word-a">Compound</tspan><tspan class="fl-word-b">ing</tspan></text></svg>
       <p class="fl-word-sub mono"><span class="zh">写下的每一篇，都在复利增长</span><span class="en">Everything written keeps compounding</span></p>
     </div>
 
     <div class="fl-rail">
       <nav class="fl-index mono" id="fl-index" aria-label="章节目录 / Chapters">
+        <svg class="fl-index-arc" viewBox="0 0 40 160" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 2 C 38 40, 38 120, 2 158" fill="none" stroke="currentColor" stroke-dasharray="1 4" stroke-linecap="round"/></svg>
         <ol>
           {%- for g in groups %}
           {%- capture en %}{% include fall/cat-en.html name=g.name %}{% endcapture %}
-          <li><a href="#ch-{{ forloop.index }}"><span class="fl-index-name"><span class="zh">{{ g.name }}</span><span class="en">{{ en | strip }}</span></span><span class="fl-index-dots" aria-hidden="true"></span><span class="fl-index-no">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span></a></li>
+          <li><a href="#ch-{{ forloop.index }}"><span class="fl-index-name"><span class="zh">{{ g.name }}</span><span class="en">{{ en | strip }}</span></span><span class="fl-index-no">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span></a></li>
           {%- endfor %}
         </ol>
       </nav>
-      <div class="fl-card-stat">
-        <p class="fl-stat-big">{{ total }}</p>
-        <p class="mono"><span class="zh">篇文章，分为 {{ chapters }} 个章节</span><span class="en">posts across {{ chapters }} chapters</span></p>
-      </div>
-      <div class="fl-card-stat fl-card-curve">
-        <svg id="flCurve" class="fl-curve" viewBox="0 0 260 96" preserveAspectRatio="none" role="img" aria-label="累计文章数曲线 / Cumulative posts"></svg>
-        <p class="mono"><span class="zh">累计文章 · {{ oldest.date | date: "%Y.%m" }} 至今</span><span class="en">Cumulative posts · since {{ oldest.date | date: "%b %Y" }}</span></p>
-      </div>
+      <figure class="fl-widget">
+        <figcaption class="mono"><b class="fl-stat-big">{{ total }}</b> <span class="zh">篇文章，按复利增长</span><span class="en">posts, compounding</span></figcaption>
+        <canvas class="fl-widget-canvas" data-widget="curve" aria-hidden="true"></canvas>
+      </figure>
+      <figure class="fl-widget">
+        <figcaption class="mono"><b>{{ words }}</b> <span class="zh">个字流进了 Qlog</span><span class="en">words flowed into Qlog</span></figcaption>
+        <canvas class="fl-widget-canvas" data-widget="stream" aria-hidden="true"></canvas>
+      </figure>
+      <figure class="fl-widget">
+        <figcaption class="mono"><b>{{ days }}</b> <span class="zh">天，从第一篇算起</span><span class="en">days since the first post</span></figcaption>
+        <canvas class="fl-widget-canvas" data-widget="spiral" aria-hidden="true"></canvas>
+      </figure>
     </div>
 
-    <figure class="fl-graph">
-      <svg id="flGraph" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"></svg>
-      <figcaption class="mono">
-        <span class="zh">图谱：{{ chapters }} 个章节 · {{ total }} 篇文章 · 点按节点阅读</span><span class="en">Graph: {{ chapters }} chapters · {{ total }} posts · tap a node to read</span>
-      </figcaption>
-    </figure>
+    <div class="fl-window" id="flWindow">
+      <p class="fl-window-hint mono" aria-hidden="true"><span class="zh">悬停看段落 · 拖动节点 · 点按阅读</span><span class="en">Hover to read · drag nodes · click to open</span></p>
+    </div>
   </section>
 
-  <section class="fl-figures" aria-label="数字 / Figures">
-    <div class="fl-figure"><p class="fl-figure-n">{{ total }}</p><p class="mono"><span class="zh">篇文章已发布</span><span class="en">posts published</span></p></div>
-    <div class="fl-figure"><p class="fl-figure-n">{{ words_short }}</p><p class="mono"><span class="zh">字写进了 Qlog</span><span class="en">words written into Qlog</span></p></div>
-    <div class="fl-figure"><p class="fl-figure-n">{{ tag_count }}</p><p class="mono"><span class="zh">个标签串起它们</span><span class="en">tags tying them together</span></p></div>
-    <div class="fl-figure"><p class="fl-figure-n">{{ days }}</p><p class="mono"><span class="zh">天，从第一篇算起</span><span class="en">days since the first post</span></p></div>
-  </section>
-
-  <div class="fl-book">
+  <div class="fl-book" id="fl-chapters">
     <nav class="fl-toc mono" aria-label="章节导航 / Chapter navigation">
-      <p class="fl-toc-head"><span class="zh">目录</span><span class="en">Contents</span></p>
       <ol>
         {%- for g in groups %}
         {%- capture en %}{% include fall/cat-en.html name=g.name %}{% endcapture %}
-        <li><a href="#ch-{{ forloop.index }}" data-ch="{{ forloop.index }}"><span class="fl-toc-no">{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}</span> <span class="zh">{{ g.name }}</span><span class="en">{{ en | strip }}</span></a></li>
+        <li><a href="#ch-{{ forloop.index }}" data-ch="{{ forloop.index }}"><span class="zh">{{ g.name }}</span><span class="en">{{ en | strip }}</span><span class="fl-toc-dot" aria-hidden="true"></span></a></li>
         {%- endfor %}
       </ol>
     </nav>
@@ -129,34 +121,44 @@
       {%- assign en = en | strip %}
       {%- assign newest_y = g.items.first.date | date: "%Y" %}
       {%- assign oldest_y = g.items.last.date | date: "%Y" %}
-      <section class="fl-ch" id="ch-{{ ch }}" aria-labelledby="ch-{{ ch }}-t">
+      <section class="fl-ch" id="ch-{{ ch }}" data-ch="{{ ch }}" aria-labelledby="ch-{{ ch }}-t">
         <header class="fl-ch-head">
-          <p class="fl-ch-no mono">{% if ch < 10 %}0{% endif %}{{ ch }} / {% if chapters < 10 %}0{% endif %}{{ chapters }}</p>
+          <p class="fl-ch-no"><span class="fl-ch-no-n">№ {% if ch < 10 %}0{% endif %}{{ ch }}</span><span class="mono">{% if ch < 10 %}0{% endif %}{{ ch }} / {% if chapters < 10 %}0{% endif %}{{ chapters }} · <span class="zh">{{ g.size }} 篇</span><span class="en">{{ g.size }} {% if g.size == 1 %}post{% else %}posts{% endif %}</span> · {% if newest_y == oldest_y %}{{ newest_y }}{% else %}{{ oldest_y }}–{{ newest_y }}{% endif %}</span></p>
           <h2 class="fl-ch-title" id="ch-{{ ch }}-t"><span class="zh">{{ g.name }}</span><span class="en">{{ en }}</span></h2>
-          <p class="fl-ch-meta mono"><span class="zh">{{ g.size }} 篇</span><span class="en">{{ g.size }} {% if g.size == 1 %}post{% else %}posts{% endif %}</span> · {% if newest_y == oldest_y %}{{ newest_y }}{% else %}{{ oldest_y }}–{{ newest_y }}{% endif %}</p>
         </header>
         <div class="fl-ch-body">
           {%- for p in g.items %}
           {%- assign pw = p.content | strip_html | number_of_words: "cjk" %}
           {%- assign mins = pw | divided_by: 400 | at_least: 1 %}
           {%- assign summary = p.description | default: p.excerpt | strip_html | strip_newlines | strip %}
+          {%- assign glyph = p.title | strip | slice: 0 %}
+          {%- assign parts = p.content | split: "</p>" %}
+          {%- assign frags = "" | split: "" %}
+          {%- for part in parts limit: 24 %}
+            {%- assign t = part | strip_html | strip_newlines | strip | truncate: 26 %}
+            {%- if t.size > 3 %}{% assign frags = frags | push: t %}{% endif %}
+          {%- endfor %}
+          {%- capture attrs %}data-url="{{ p.url | relative_url }}" data-title="{{ p.title | escape }}" data-date="{{ p.date | date: '%Y-%m-%d' }}" data-ch="{{ ch }}" data-glyph="{{ glyph | escape }}" data-frags="{{ frags | jsonify | escape }}"{% endcapture %}
           {%- if forloop.first %}
-          <article class="fl-card fl-feature" data-url="{{ p.url | relative_url }}" data-title="{{ p.title | escape }}" data-date="{{ p.date | date: '%Y-%m-%d' }}" data-ch="{{ ch }}" data-cat="{{ g.name | escape }}" data-cat-en="{{ en | escape }}">
-            <p class="fl-card-tags mono">
-              <span class="fl-pill"><span class="zh">精选</span><span class="en">Featured</span></span>
-              {%- if p.url == latest.url %} <span class="fl-pill fl-pill-new"><span class="zh">最新</span><span class="en">Latest</span></span>{% endif %}
-            </p>
-            <h3 class="fl-card-title"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></h3>
-            {%- if summary != "" %}<p class="fl-card-text">{{ summary | truncate: 150 }}</p>{% endif %}
-            <p class="fl-card-meta mono"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y.%m.%d" }}</time> · <span class="zh">{{ mins }} 分钟</span><span class="en">{{ mins }} min read</span></p>
-            <span class="fl-cta mono" aria-hidden="true"><span class="zh">阅读全文</span><span class="en">Read the post</span> →</span>
+          <article class="fl-card fl-feature" {{ attrs }}>
+            <div class="fl-feature-main">
+              <p class="fl-card-tags mono">
+                <span class="fl-pill"><span class="zh">精选</span><span class="en">Featured</span></span>
+                {%- if p.url == latest.url %} <span class="fl-pill fl-pill-new"><span class="zh">最新</span><span class="en">Latest</span></span>{% endif %}
+              </p>
+              <h3 class="fl-card-title"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></h3>
+              {%- if summary != "" %}<p class="fl-card-text">{{ summary | truncate: 150 }}</p>{% endif %}
+              <p class="fl-card-meta mono"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y.%m.%d" }}</time> · <span class="zh">{{ mins }} 分钟 · {{ frags.size }} 段</span><span class="en">{{ mins }} min · {{ frags.size }} paragraphs</span></p>
+              <span class="fl-cta mono" aria-hidden="true"><span class="zh">阅读全文</span><span class="en">Read the post</span> →</span>
+            </div>
+            <div class="fl-glyph" aria-hidden="true"><span>{{ glyph }}</span></div>
           </article>
           {%- if g.size > 1 %}
           <ul class="fl-grid">
           {%- endif %}
           {%- else %}
             <li>
-              <article class="fl-card" data-url="{{ p.url | relative_url }}" data-title="{{ p.title | escape }}" data-date="{{ p.date | date: '%Y-%m-%d' }}" data-ch="{{ ch }}" data-cat="{{ g.name | escape }}" data-cat-en="{{ en | escape }}">
+              <article class="fl-card" {{ attrs }}>
                 <p class="fl-card-meta mono"><time datetime="{{ p.date | date_to_xmlschema }}">{{ p.date | date: "%Y.%m.%d" }}</time> · <span class="zh">{{ mins }} 分钟</span><span class="en">{{ mins }} min</span>{% if p.url == latest.url %} <span class="fl-pill fl-pill-new"><span class="zh">最新</span><span class="en">Latest</span></span>{% endif %}</p>
                 <h3 class="fl-card-title"><a href="{{ p.url | relative_url }}">{{ p.title }}</a></h3>
                 {%- if summary != "" %}<p class="fl-card-text">{{ summary | truncate: 96 }}</p>{% endif %}
@@ -177,14 +179,14 @@
   <div class="fl-marquee" aria-hidden="true">
     <div class="fl-marquee-track">
       {%- for i in (1..2) %}
-      <span>RATE OF WRITING</span><span class="fl-marquee-star">✳</span><span>写作的速率</span><span class="fl-marquee-star">✳</span><span>FALL ’26</span><span class="fl-marquee-star">✳</span><span>QLOG EDITIONS</span><span class="fl-marquee-star">✳</span>
+      <span>Rate of <i>writing</i></span><span class="fl-marquee-star">✳</span><span>写作的速率</span><span class="fl-marquee-star">✳</span><span>Fall <i>’26</i></span><span class="fl-marquee-star">✳</span><span>Qlog <i>Editions</i></span><span class="fl-marquee-star">✳</span>
       {%- endfor %}
     </div>
   </div>
 </main>
 
 <footer class="fl-foot">
-  <p class="fl-foot-mark">Qlog Editions <span>Fall ’26</span></p>
+  <p class="fl-foot-mark">Qlog Editions <i>Fall ’26</i></p>
   <p class="fl-foot-note"><span class="zh">这是 Qlog 的一种风格。文章与默认版共用，点开即是原文。</span><span class="en">One of Qlog’s looks. The posts are shared with the default look; every link opens the original.</span></p>
   <p class="fl-foot-links mono">
     <a href="{{ '/' | relative_url }}"><span class="zh">← 默认风格</span><span class="en">← Default look</span></a>
