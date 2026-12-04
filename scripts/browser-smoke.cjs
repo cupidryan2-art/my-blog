@@ -203,6 +203,164 @@ const path = require('node:path');
       assert.deepEqual(report.noAlt, [], route + ': img without alt attribute');
       assert.deepEqual(report.noNoopener, [], route + ': target=_blank without noopener');
     }
+    // ---- Summer style (/summer/, layouts in _layouts/summer/): same posts, its own shell ----
+    {
+      const sum = origin + '/summer/';
+      const base = new URL(origin).pathname.replace(/\/$/, '');
+      // Leave the page as found (size, colour scheme, motion) for the segments that run after this one.
+      const before = { viewport: page.viewportSize(), media: await page.evaluate(() => ({
+        colorScheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'no-preference' })) };
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+      await page.goto(sum);
+      await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });
+      await page.reload();
+      const postCount = await page.locator('.sum-row').count();
+      assert.ok(postCount >= 13, 'summer: every post is listed (' + postCount + ')');
+      assert.equal(await page.locator('.sum-lines a').count(), Math.min(10, postCount), 'summer: hero headline list');
+      assert.match(await page.locator('.sum-wm-fill').evaluate(el => getComputedStyle(el).fontFamily), /Mr Dafoe/);
+      assert.match(await page.locator('#recentTitle .sum-h2-en').evaluate(el => getComputedStyle(el).fontFamily), /Anybody/);
+      // Topics filter "All posts"; clearing brings every post back.
+      const topic = page.locator('.sum-topic').first();
+      const topicName = await topic.getAttribute('data-filter');
+      await topic.click();
+      assert.equal(await topic.getAttribute('aria-pressed'), 'true');
+      const shown = await page.locator('.sum-row:not([hidden])').evaluateAll((rows, n) => rows.every(r => r.dataset.cats.includes('|' + n + '|')) ? rows.length : -1, topicName);
+      assert.ok(shown > 0 && shown <= postCount, 'summer: topic filter shows only ' + topicName);
+      await page.locator('#sumFilterClear').click();
+      assert.equal(await page.locator('.sum-row:not([hidden])').count(), postCount);
+      // The section rail marks the section in view.
+      await page.evaluate(() => document.getElementById('years').scrollIntoView());
+      await page.waitForFunction(() => { const a = document.querySelector('#sumRail a[aria-current="true"]'); return a && a.getAttribute('href') === '#years'; });
+      // 中 / EN shares the classic site's preference and survives a reload.
+      await page.locator('#sumLang').click();
+      assert.equal((await page.locator('#recentTitle .sum-h2-zh').textContent()).trim(), 'fresh from the notebook');
+      await page.reload();
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+      assert.equal((await page.locator('#topicsTitle .sum-h2-zh').textContent()).trim(), 'pick one to filter the list');
+      await page.locator('#sumLang').click();
+      assert.equal((await page.locator('#recentTitle .sum-h2-zh').textContent()).trim(), '最新');
+      // Mode follows Chirpy's contract: system light → dark → back to system.
+      await page.locator('#sumMode').click();
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('mode')), 'dark');
+      assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(12, 10, 26)');
+      await page.locator('#sumMode').click();
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('mode')), null);
+      assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(251, 241, 234)');
+      // Reader: a post link opens exactly that post; ids are unique; images keep alt and get the base path once.
+      const firstHref = await page.locator('.sum-row a').first().getAttribute('href');
+      await page.locator('.sum-row a').first().click();
+      await page.waitForFunction(id => { const a = document.querySelector('.sum-article.is-current'); return a && a.id === id; }, firstHref.split('#')[1]);
+      const reader = await page.evaluate(() => {
+        const arts = [...document.querySelectorAll('.sum-article')];
+        return { count: arts.length, unique: new Set(arts.map(a => a.id)).size, visible: arts.filter(a => a.offsetParent).length,
+          imgs: [...document.querySelectorAll('.sum-article img')].map(i => ({ alt: i.hasAttribute('alt'), src: i.getAttribute('src') })) };
+      });
+      assert.equal(reader.count, postCount, 'summer reader: every post');
+      assert.equal(reader.unique, reader.count, 'summer reader: unique post ids');
+      assert.equal(reader.visible, 1, 'summer reader: one post at a time');
+      for (const img of reader.imgs) assert.ok(img.alt && img.src.startsWith(base + '/assets/') && !img.src.startsWith(base + base + '/'), 'summer reader image: ' + img.src);
+      const older = page.locator('.sum-article.is-current .sum-pager-older');
+      if (await older.count()) {
+        const to = (await older.getAttribute('href')).slice(1);
+        await older.click();
+        await page.waitForFunction(id => document.querySelector('.sum-article.is-current').id === id, to);
+      }
+      // Layout: 375 / 1280 / a short 1000×490 window, light and dark — no horizontal overflow, nothing cut off.
+      const ids = await page.locator('.sum-article').evaluateAll(as => as.map(a => ({ id: a.id, math: a.hasAttribute('data-math') })));
+      const overflow = () => page.evaluate(() => {
+        if (document.documentElement.scrollWidth <= innerWidth) return '';
+        const wide = [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 0.5 && !(e.parentElement.getBoundingClientRect().right > innerWidth + 0.5); });
+        return document.documentElement.scrollWidth + '>' + innerWidth + ' ' + wide.slice(0, 4).map(e => e.tagName + '.' + e.className + '@' + Math.round(e.getBoundingClientRect().right)).join(', ');
+      });
+      // Right after a viewport resize Chrome can report the old scrollWidth for a frame or two; a real overflow persists.
+      const fits = async () => {
+        const settled = await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, null, { timeout: 3000 }).then(() => true, () => false);
+        if (!settled) console.error('summer overflow: ' + await overflow());
+        return settled;
+      };
+      for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
+        await page.setViewportSize({ width, height });
+        for (const mode of ['light', 'dark']) {
+          await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+          await page.evaluate(m => sessionStorage.setItem('mode', m), mode);
+          await page.goto(sum);
+          await page.waitForFunction(() => document.documentElement.classList.contains('sum-ready'));
+          assert.ok(await fits(), `summer ${width}x${height} ${mode}: overflow`);
+          assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), mode === 'light' ? 'rgb(251, 241, 234)' : 'rgb(12, 10, 26)');
+          const hero = await page.evaluate(() => {
+            const h = document.querySelector('.sum-hero').getBoundingClientRect(), i = document.querySelector('.sum-hero-inner').getBoundingClientRect();
+            return { inside: i.top >= h.top && i.bottom <= h.bottom + 0.5, belowBar: i.top >= document.getElementById('sumBar').getBoundingClientRect().bottom - 0.5 };
+          });
+          assert.ok(hero.inside && hero.belowBar, `summer ${width}x${height} ${mode}: hero content cut off ` + JSON.stringify(hero));
+          await page.screenshot({ path: path.join(output, `summer-${width}x${height}-${mode}.png`) });
+          await page.goto(sum + 'read/#' + ids[0].id);
+          await page.locator('.sum-article.is-current').waitFor();
+          assert.ok(await fits(), `summer reader ${width}x${height} ${mode}: overflow`);
+          await page.screenshot({ path: path.join(output, `summer-read-${width}x${height}-${mode}.png`) });
+        }
+      }
+      // Every post at phone width, math typeset included, stays within the screen.
+      await page.setViewportSize({ width: 375, height: 812 });
+      for (const { id, math } of ids) {
+        await page.goto(sum + 'read/#' + id);
+        await page.waitForFunction(id => document.querySelector('.sum-article.is-current').id === id, id);
+        if (math) await page.waitForFunction(id => document.querySelector('#' + id + ' mjx-container'), id, { timeout: 20000 });
+        assert.ok(await fits(), 'summer reader 375: overflow in ' + id);
+      }
+      // The style holds: every in-site link on the Summer pages stays under /summer/ (or is an asset),
+      // except the header's one deliberate switch to the classic style.
+      for (const route of ['', 'read/', 'about/']) {
+        await page.goto(sum + route);
+        const leaks = await page.evaluate(prefix => [...document.querySelectorAll('a[href]')]
+          .filter(a => a.origin === location.origin && !a.closest('.sum-bar'))
+          .map(a => a.pathname).filter(p => !p.startsWith(prefix + '/summer/') && !p.startsWith(prefix + '/assets/')), base);
+        assert.deepEqual(leaks, [], 'summer /' + route + ': links leave the Summer style');
+      }
+      // About renders the About tab's content in the Summer shell, at phone and desktop widths, light and dark.
+      for (const [width, height] of [[375, 812], [1280, 900]]) {
+        await page.setViewportSize({ width, height });
+        for (const mode of ['light', 'dark']) {
+          await page.evaluate(m => sessionStorage.setItem('mode', m), mode);
+          await page.goto(sum + 'about/');
+          assert.ok(await page.locator('.sum-about-body .about-name').isVisible(), 'summer about: content rendered');
+          assert.ok(await fits(), `summer about ${width}x${height} ${mode}: overflow`);
+          await page.screenshot({ path: path.join(output, `summer-about-${width}x${height}-${mode}.png`), fullPage: true });
+        }
+      }
+      // Motion on: the intro ends in the still wordmark, counters land on their targets, the hero sinks on scroll,
+      // headline letters morph to their final width/weight, and nothing overflows mid-animation.
+      for (const [width, height] of [[1280, 900], [375, 812]]) {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+        await page.goto(sum);
+        await page.waitForFunction(() => document.documentElement.classList.contains('sum-ready') && !document.documentElement.classList.contains('sum-intro'), null, { timeout: 10000 });
+        const still = await page.evaluate(() => ({
+          fill: getComputedStyle(document.querySelector('.sum-wm-fill')).opacity,
+          counts: [...document.querySelectorAll('.sum-kicker [data-count]')].every(e => e.textContent === e.dataset.count)
+        }));
+        assert.equal(still.fill, '1', `summer motion ${width}: wordmark visible after intro`);
+        assert.ok(still.counts, `summer motion ${width}: hero counters reach their targets`);
+        assert.ok(await fits(), `summer motion ${width}: overflow after intro`);
+        await page.evaluate(() => scrollTo({ top: innerHeight * 0.6, behavior: 'instant' }));
+        await page.waitForFunction(() => parseFloat(getComputedStyle(document.querySelector('.sum-hero')).getPropertyValue('--hp')) > 0.3);
+        const st = await page.evaluate(() => { const s = document.getElementById('statement'); return s.getBoundingClientRect().top + scrollY + s.offsetHeight * 0.45; });
+        await page.evaluate(y => scrollTo({ top: y, behavior: 'instant' }), st);
+        assert.ok(await fits(), `summer motion ${width}: overflow mid-morph`);
+        await page.evaluate(() => { const s = document.getElementById('statement'); scrollTo({ top: s.getBoundingClientRect().top + scrollY + s.offsetHeight - innerHeight, behavior: 'instant' }); });
+        // Letters animate with transform/opacity only and settle with no inline transform left.
+        const settled = sel => page.waitForFunction(s => { const ls = [...document.querySelectorAll(s)]; return ls.length && ls.every(l => !l.style.transform && !l.style.opacity && !l.style.fontWeight && !l.style.fontStretch); }, sel, { timeout: 5000 });
+        await settled('#statement .sum-m-l');
+        await page.evaluate(() => { const s = document.getElementById('recent'); scrollTo({ top: s.getBoundingClientRect().top + scrollY, behavior: 'instant' }); });
+        await settled('#recentTitle .sum-m-l');
+        assert.ok(await fits(), `summer motion ${width}: overflow in sections`);
+        await page.screenshot({ path: path.join(output, `summer-motion-${width}x${height}-dark.png`) });
+      }
+      await page.evaluate(() => sessionStorage.removeItem('mode'));
+      await page.setViewportSize(before.viewport);
+      await page.emulateMedia(before.media);
+    }
     // 更多风格 (from _data/styles.yml) and the Editions look (/editions/, posts copied by _plugins/editions.rb).
     {
       const basePath = new URL(origin).pathname.replace(/\/$/, '');

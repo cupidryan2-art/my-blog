@@ -1,0 +1,26 @@
+{%- comment -%}
+  <head> for the Summer style (/summer/). Standalone: it does not go through Chirpy's default/compress layouts.
+  - seo tag gives <title>, canonical and description, like the classic pages.
+  - qlog_noindex is set only by scripts/build-vercel.rb (Vercel / Cloudflare mirror).
+  - Mode follows Chirpy's own contract (sessionStorage "mode" + html[data-mode]), so the choice carries across styles.
+  - Language follows the classic site's localStorage "qlog-lang".
+{%- endcomment -%}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% seo %}
+{% if site.qlog_noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbeee6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0a1a" media="(prefers-color-scheme: dark)">
+{% include favicons.html %}
+<script>(function(d){try{var m=sessionStorage.getItem('mode');if(m==='dark'||m==='light')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('sum-en')}}catch(e){}if(window.matchMedia&&!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('sum-intro');setTimeout(function(){d.classList.remove('sum-intro')},7000)}})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+{%- comment -%}
+  Type: Mr Dafoe (wordmark script), Anybody (variable width/weight display, morphed letter by letter),
+  Monoton (numerals), Syne (labels), Fraunces (English text), ZCOOL QingKe HuangYou (Chinese display),
+  ZCOOL XiaoWei (Chinese text), Ma Shan Zheng (brush accents).
+{%- endcomment %}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&amp;family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..800,0..100,0..1;1,9..144,300..800,0..100,0..1&amp;family=Monoton&amp;family=Mr+Dafoe&amp;family=Syne:wght@400..800&amp;family=ZCOOL+QingKe+HuangYou&amp;family=ZCOOL+XiaoWei&amp;family=Ma+Shan+Zheng&amp;display=swap">
+<link rel="stylesheet" href="{{ '/assets/summer/summer.css' | relative_url }}">
+<script defer src="{{ '/assets/summer/summer.js' | relative_url }}"></script>
