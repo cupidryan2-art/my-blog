@@ -2,7 +2,9 @@
 {%- comment -%}
   Spring edition shell (/spring/). A standalone document: it does not go through Chirpy's default layout,
   so none of the theme's CSS/JS (or its HTML rewriting) applies here. Styles live in _includes/spring/style.html,
-  behaviour in assets/spring/spring.js.
+  the switches and dock in assets/spring/spring.js, the painted canvas in assets/spring/spring-scene.js.
+  Type: Instrument Serif (Latin), Ma Shan Zheng (brush titles) and LXGW WenKai TC (text), from Google Fonts;
+  if they do not arrive the stacks fall back to the system's serif and Kai faces.
   Mode: the same sessionStorage key ("mode": light | dark) as Chirpy 7.5's toggle, so the choice carries
   between the default blog and this edition; with no choice the page follows prefers-color-scheme.
   Language: the same localStorage key ("qlog-lang") as the default blog's 中/EN switch.
@@ -18,12 +20,16 @@
 {% seo %}
 <link rel="icon" type="image/png" sizes="32x32" href="{{ '/assets/img/favicons/favicon-32x32.png' | relative_url }}">
 <link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/img/favicons/apple-touch-icon.png' | relative_url }}">
-<script>(function(d){try{var m=sessionStorage.getItem('mode');if(m==='light'||m==='dark')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('sp-en')}}catch(e){}})(document.documentElement)</script>
+<script>(function(d){try{var m=sessionStorage.getItem('mode');if(m==='light'||m==='dark')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('sp-en')}}catch(e){}if(window.WebGL2RenderingContext)d.classList.add('sp-gl')})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Ma+Shan+Zheng&amp;family=LXGW+WenKai+TC:wght@400;700&amp;display=swap">
 {% include spring/style.html %}
 </head>
 <body class="sp-body">
 <a class="sp-skip" href="#spMain" data-en="Skip to content">跳到正文</a>
 {{ content }}
 <script src="{{ '/assets/spring/spring.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/spring/spring-scene.js' | relative_url }}" defer></script>
 </body>
 </html>

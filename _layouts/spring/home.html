@@ -2,9 +2,11 @@
 layout: spring/base
 ---
 {%- comment -%}
-  Spring edition home: an arched title over a grain field, then one chapter per entry of page.spring_chapters
-  (full-bleed cover, the chapter's newest post as the lead, the rest in a grid), an index of every post by year,
-  and a floating chapter dock. Posts open on their usual page (this edition has no per-post copies).
+  Spring edition home. A fixed canvas (assets/spring/spring-scene.js) paints behind the cover and behind each
+  chapter cover: those sections are see-through "windows" (data-sp-scene), everything else has the page colour.
+  Then one chapter per entry of page.spring_chapters (cover, the newest post as the lead, the rest in a grid),
+  an index of every post by year, and a floating chapter dock. Posts open on their usual page.
+  Without WebGL2 the windows fall back to CSS skies / photos and the arched SVG title.
   UI strings: Chinese in the markup, English in data-en (swapped by assets/spring/spring.js).
 {%- endcomment -%}
 {%- assign chapters = page.spring_chapters -%}
@@ -30,10 +32,10 @@ layout: spring/base
   </div>
 </header>
 
+<canvas class="sp-canvas" id="spCanvas" data-ring="Springtime|春华" aria-hidden="true"></canvas>
 <main id="spMain">
-  <section class="sp-hero" id="top" aria-labelledby="spTitle">
+  <section class="sp-hero" id="top" data-sp-scene="meadow" aria-labelledby="spTitle">
     <div class="sp-sky" aria-hidden="true"></div>
-    <canvas class="sp-grain" id="spGrain" aria-hidden="true"></canvas>
     <h1 class="sp-sr" id="spTitle">Qlog · Spring ’26</h1>
     <div class="sp-arch-wrap" aria-hidden="true">
       <svg class="sp-arch" id="spArch" viewBox="0 0 1000 440" preserveAspectRatio="xMidYMid meet" focusable="false">
@@ -80,7 +82,7 @@ layout: spring/base
     {%- assign lead = list.first -%}
     {%- capture num -%}{% if forloop.index < 10 %}0{% endif %}{{ forloop.index }}{%- endcapture %}
   <section class="sp-chapter" id="{{ c.id }}" data-spring-chapter data-zh="{{ c.zh }}" data-en-name="{{ c.en }}" aria-labelledby="{{ c.id }}-title">
-    <div class="sp-cover{% if c.palette %} sp-cover--{{ c.palette }}{% endif %}">
+    <div class="sp-cover{% if c.palette %} sp-cover--{{ c.palette }}{% endif %}" data-sp-scene="{{ c.scene | default: 'dawn' }}"{% if c.source %} data-sp-src="{{ c.source | relative_url }}"{% endif %}>
       {%- if c.cover %}
       <img class="sp-cover-img" src="{{ c.cover | relative_url }}" alt="" loading="lazy" decoding="async">
       {%- endif %}
@@ -91,6 +93,7 @@ layout: spring/base
       </div>
     </div>
 
+    <div class="sp-chapter-body">
     <div class="sp-lead">
       <h3 class="sp-lead-title"><a href="{{ lead.url | relative_url }}">{{ lead.title }}</a></h3>
       <div class="sp-lead-side">
@@ -128,6 +131,7 @@ layout: spring/base
       {%- endfor %}
     </ul>
     {%- endif %}
+    </div>
   </section>
   {%- endfor %}
   </div>

@@ -207,6 +207,30 @@ const path = require('node:path');
     // Layout at 375 / 1280 / a short 1000x490 window in light and dark: no sideways overflow, the hero's
     // title and index never overlap and stay on screen; then the mode and 中/EN switches and the chapter dock.
     await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });
+    // The painted canvas (assets/spring/spring-scene.js): with WebGL2 it replaces the CSS fallback and never
+    // holds still; scrolling towards the first chapter pulls the painting apart. Without WebGL2 the fallback stays.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+    await page.goto(origin + '/spring/');
+    const springGl = await page.evaluate(() => !!document.createElement('canvas').getContext('webgl2'));
+    if (springGl) {
+      await page.waitForFunction(() => document.documentElement.classList.contains('sp-gl') && document.getElementById('spCanvas').width > 300);
+      assert.equal(await page.locator('#spArch').evaluate(el => getComputedStyle(el).visibility), 'hidden', 'spring: the ring replaces the fallback title');
+      await page.waitForTimeout(3200);   // the opening: dabs gather into the painting
+      const clip = { x: 340, y: 180, width: 600, height: 420 };
+      const still1 = await page.screenshot({ clip });
+      await page.waitForTimeout(500);
+      const still2 = await page.screenshot({ clip });
+      assert.ok(!still1.equals(still2), 'spring: the painting should keep moving');
+      await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; scrollTo(0, innerHeight * 0.5); });
+      await page.waitForTimeout(400);
+      await page.waitForFunction(() => document.getElementById('spCanvas').getAttribute('data-sp-state') === '0,1');   // cover and first chapter, mid-change
+      await page.locator('#music').evaluate(el => el.scrollIntoView());
+      await page.waitForFunction(() => document.getElementById('spCanvas').getAttribute('data-sp-state') === '2,2');   // the second chapter's painting alone
+    } else {
+      assert.ok(!(await page.evaluate(() => document.documentElement.classList.contains('sp-gl'))), 'spring: no WebGL2, the CSS fallback stays');
+    }
+    console.log('Spring canvas: WebGL2 ' + (springGl ? 'on (ring, motion and scene changes on scroll checked)' : 'unavailable here (CSS fallback checked; canvas NOT exercised)'));
     for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
       await page.setViewportSize({ width, height });
       for (const mode of ['light', 'dark']) {
@@ -223,6 +247,7 @@ const path = require('node:path');
         assert.equal(box.bg, mode === 'light' ? 'rgb(244, 241, 234)' : 'rgb(16, 16, 16)', `${at}: page colour`);
         assert.ok(box.archTop >= box.barBottom - 1 && box.archBottom <= box.footTop + 1, `${at}: arch overlaps the bar or the index ` + JSON.stringify(box));
         assert.ok(box.footBottom <= Math.min(box.heroBottom, box.ih) + 1, `${at}: hero index cut off ` + JSON.stringify(box));
+        await page.waitForTimeout(500);   // one painted frame (reduced motion: the canvas draws once and rests)
         await page.screenshot({ path: path.join(output, `spring-${width}x${height}-${mode}.png`) });
       }
     }

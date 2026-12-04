@@ -5,7 +5,9 @@ permalink: /spring/
 description: "Qlog 春季版：把这里的文字分成几章重读——随笔、音乐、读书与笔记。"
 # Chapters of this edition. A post joins every chapter that shares one of its categories;
 # a post that matches no chapter joins the one marked rest: true, so nothing is left out.
-# cover: a photo (motion-blurred, under assets/spring/img); palette: a drawn sky instead of a photo.
+# scene: what the canvas paints behind the chapter cover (assets/spring/spring-scene.js):
+#   photo (taken apart from `source`), dawn or night (drawn by code).
+# cover / palette: the fallback without WebGL — a blurred photo, or a CSS sky.
 spring_chapters:
   - id: essays
     zh: 随笔
@@ -15,6 +17,8 @@ spring_chapters:
     categories: [随笔]
     rest: true
     cover: /assets/spring/img/essays.webp
+    scene: photo
+    source: /assets/spring/img/essays-src.webp
   - id: music
     zh: 音乐
     en: Music
@@ -22,6 +26,8 @@ spring_chapters:
     sub_en: A song found the night before an exam
     categories: [music]
     cover: /assets/spring/img/music.webp
+    scene: photo
+    source: /assets/spring/img/music-src.webp
   - id: reading
     zh: 读书
     en: Reading
@@ -29,6 +35,7 @@ spring_chapters:
     sub_en: Running, writing and sentences worth keeping
     categories: [读书]
     palette: dawn
+    scene: dawn
   - id: notes
     zh: 笔记
     en: Notes
@@ -36,4 +43,5 @@ spring_chapters:
     sub_en: Number theory, papers and a few derivations
     categories: [math, 论文]
     palette: field
+    scene: night
 ---
