@@ -173,6 +173,14 @@ body.sp-body {
 .sp-gl .sp-cover-img { display: none; }
 .sp-gl .sp-cover::after { display: none; }
 .sp-gl .sp-hero-foot { color: var(--sp-on-image); text-shadow: 0 1px 14px var(--sp-shade); }
+/* Over the painted cover the bar is clear; its words read as white on paint, in either mode. */
+.sp-gl .sp-bar:not(.is-solid) { color: var(--sp-on-image); text-shadow: 0 1px 12px var(--sp-shade), 0 0 2px var(--sp-shade); }
+.sp-gl .sp-bar:not(.is-solid) .sp-icon-btn svg, .sp-gl .sp-bar:not(.is-solid) .sp-brand-mark { filter: drop-shadow(0 1px 5px var(--sp-shade)); }
+.sp-gl .sp-bar:not(.is-solid) .sp-pill { text-shadow: none; }
+.sp-gl .sp-bar:not(.is-solid) .sp-brand span, .sp-gl .sp-bar:not(.is-solid) .sp-bar-nav a { opacity: .92; }
+/* A soft shade along the top edge of the painting, so the dabs do not swallow the bar's words. */
+.sp-gl .sp-bar::before { content: ""; position: absolute; inset: 0 0 -32px 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, var(--sp-shade), transparent); opacity: .8; transition: opacity .3s ease; }
+.sp-gl .sp-bar.is-solid::before { opacity: 0; }
 
 /* ---------- Hero ---------- */
 .sp-hero {
@@ -369,7 +377,7 @@ body.sp-body {
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .sp-sheet, .sp-dock, .sp-bar, body.sp-body, .sp-chapter-body, .sp-index, .sp-foot { transition: none; }
+  .sp-sheet, .sp-dock, .sp-bar, .sp-bar::before, body.sp-body, .sp-chapter-body, .sp-index, .sp-foot { transition: none; }
   .sp-hero-foot { animation: none; }
 }
 </style>
