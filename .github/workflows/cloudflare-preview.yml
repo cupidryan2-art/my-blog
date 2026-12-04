@@ -98,7 +98,7 @@ jobs:
           echo "Site origin: https://$subdomain"
           echo "CF_SUBDOMAIN=$subdomain" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: steps.config.outputs.enabled == 'true'
 
       - uses: ruby/setup-ruby@v1
