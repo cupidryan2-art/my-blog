@@ -1,0 +1,20 @@
+{%- comment -%}
+  Shared <head> of the Fall '26 pages: seo-tag canonical/OG, noindex on mirror builds, favicons,
+  the mode/language bootstrap (same storage keys as the default look), fonts and the shared styles.
+{%- endcomment -%}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0a22b0">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04106a">
+<title>{{ page.title }} | {{ site.title }}</title>
+{% seo title=false %}
+{%- if site.qlog_noindex %}
+<meta name="robots" content="noindex,follow">
+{%- endif %}
+{% include favicons.html %}
+<script>(function(d){d.classList.add('fl-js');try{var m=sessionStorage.getItem('mode');if(m==='dark'||m==='light')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('fl-en')}}catch(e){}})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&amp;family=Instrument+Serif:ital@0;1&amp;family=Martian+Mono:wdth,wght@75..112.5,100..800&amp;family=ZCOOL+QingKe+HuangYou&amp;family=Noto+Serif+SC:wght@400;600&amp;display=swap">
+{% include fall/style.html %}
