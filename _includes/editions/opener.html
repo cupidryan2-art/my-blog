@@ -1,0 +1,17 @@
+{%- comment -%}
+  A chapter opener (also a post's header): night sky tinted by the painting, the big title, and the
+  painting's figure standing IN FRONT of the title. assets/editions/editions.js moves the three layers at
+  different speeds as the opener scrolls by (--q) and reveals the lead line by line.
+  include: numeral, name, name_en, lead, lead_en, art (cut, wash), heading_id, level (1|2), meta (optional HTML)
+{%- endcomment -%}
+{%- assign img = '/assets/editions/img/' | relative_url -%}
+<header class="ed-opener" data-opener>
+  <div class="ed-op-sky" aria-hidden="true">
+    <img class="ed-op-wash" src="{{ img }}{{ include.art.wash }}" alt="" loading="lazy" decoding="async">
+    <span class="ed-op-stars"></span>
+  </div>
+  <p class="ed-opener-no">{{ include.numeral }}{% if include.crumb %} · {{ include.crumb }}{% endif %}</p>
+  <h{{ include.level }} class="ed-opener-title{% if include.long %} ed-opener-title-long{% endif %}" id="ch-{{ include.heading_id }}"{% if include.name_en %} data-en="{{ include.name_en | escape }}"{% endif %}>{{ include.name }}</h{{ include.level }}>
+  <img class="ed-op-figure" src="{{ img }}{{ include.art.cut }}" alt="" loading="lazy" decoding="async" aria-hidden="true">
+  <p class="ed-opener-lead"{% if include.lead_en %} data-en="{{ include.lead_en | escape }}"{% endif %}>{{ include.lead }}</p>
+</header>

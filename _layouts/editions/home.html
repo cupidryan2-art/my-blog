@@ -1,0 +1,100 @@
+---
+layout: editions/base
+---
+{%- comment -%}
+  Editions home (/editions/).
+  Hero: a landscape with two figure groups, lifted out of their paintings, flying in from the sides
+  (assets/editions/hero.js draws the layers in WebGL; the <img>s are its textures and the no-WebGL view).
+  Scrolling brings the figures together; where they meet a spark opens into a night sky.
+  Then one section per chapter of _data/editions.yml: night sky, the title, and the chapter's figure in
+  front of the title; below it a torn sheet of paper with the chapter's posts.
+{%- endcomment -%}
+{%- assign ed = site.data.editions -%}
+{%- assign places = site.data.footprint | sort: "date" | reverse -%}
+{%- assign lived = site.data.footprint | where: "type", "lived" -%}
+{%- assign img = '/assets/editions/img/' | relative_url -%}
+
+<section class="ed-hero" id="top" aria-labelledby="edTitle">
+  <div class="ed-hero-stage">
+    <div class="ed-hero-art" aria-hidden="true">
+      <img class="ed-hero-ground" src="{{ img }}{{ ed.hero.ground }}" alt="" fetchpriority="high" decoding="async">
+      <img class="ed-hero-fig ed-hero-left" src="{{ img }}{{ ed.hero.left }}" alt="" decoding="async">
+      <img class="ed-hero-fig ed-hero-right" src="{{ img }}{{ ed.hero.right }}" alt="" decoding="async">
+      <canvas class="ed-hero-fx"></canvas>
+    </div>
+
+    {%- comment -%} Construction lines through the card's edges, drawn in on load (after the Renaissance
+    drawing-sheet idea); hovering a chapter in the card lights a different pair. {%- endcomment -%}
+    <svg class="ed-guides" id="edGuides" aria-hidden="true" preserveAspectRatio="none">
+      <line class="g gv g1 g3 g5" pathLength="1" data-edge="left"/>
+      <line class="g gv g2 g4 g5" pathLength="1" data-edge="right"/>
+      <line class="g gh g1 g2 g4" pathLength="1" data-edge="top"/>
+      <line class="g gh g2 g3 g5" pathLength="1" data-edge="bottom"/>
+      <line class="g gd g1 g4" pathLength="1" data-edge="diag-a"/>
+      <line class="g gd g3 g5" pathLength="1" data-edge="diag-b"/>
+    </svg>
+
+    <div class="ed-card" id="edCard">
+      <svg class="ed-card-frame" aria-hidden="true" preserveAspectRatio="none"><rect x="0.5" y="0.5" pathLength="1"/></svg>
+      <p class="ed-card-sign">Ruijie Qiu</p>
+      <h1 class="ed-card-title" id="edTitle">
+        <span class="ed-card-t1">Qlog</span>
+        <span class="ed-card-t2" data-en="Editions">画册</span>
+        <span class="ed-card-t3" data-en="{{ ed.issue_en | escape }}">{{ ed.issue }}</span>
+      </h1>
+      <p class="ed-card-lead">
+        <span data-en="{{ ed.lead_en | escape }}">{{ ed.lead }}</span><br>
+        <span data-en="{{ site.posts | size }} posts, {{ places | size }} places.">{{ site.posts | size }} 篇文章，{{ places | size }} 个地方。</span>
+      </p>
+      <ol class="ed-card-index">
+        {%- for c in ed.chapters -%}
+        <li style="--i: {{ forloop.index }}"><a href="#{{ c.id }}" data-chapter="{{ c.id }}" data-guide="{{ forloop.index }}"><span class="ed-card-name" data-en="{{ c.name_en | escape }}">{{ c.name }}</span><span class="ed-card-no">{{ c.numeral }}</span></a></li>
+        {%- endfor -%}
+      </ol>
+    </div>
+
+    <p class="ed-scroll-cue" aria-hidden="true" data-en="Scroll">向下</p>
+  </div>
+</section>
+
+{%- for c in ed.chapters -%}
+{%- assign art = ed.art[c.id] -%}
+<section class="ed-chapter ed-chapter-{{ c.kind | default: 'posts' }}{% if forloop.first %} ed-chapter-first{% endif %}" id="{{ c.id }}" data-chapter="{{ c.id }}" aria-labelledby="ch-{{ c.id }}">
+  {%- include editions/opener.html numeral=c.numeral name=c.name name_en=c.name_en lead=c.lead lead_en=c.lead_en art=art heading_id=c.id level=2 -%}
+
+  <div class="ed-paper">
+    {%- if c.kind == 'places' -%}
+    <div class="ed-stat">
+      <p class="ed-stat-num">{{ places | size }}</p>
+      <p class="ed-stat-label"><span data-en="places">个地方</span><br><span data-en="{{ lived | size }} of them home">其中 {{ lived | size }} 处长居</span></p>
+    </div>
+    <ol class="ed-places">
+      {%- for place in places -%}
+      <li><span class="ed-place-name">{{ place.name }}</span><time>{{ place.date }}</time></li>
+      {%- endfor -%}
+    </ol>
+    <p class="ed-actions"><a class="ed-pill" href="{{ '/footprint/' | relative_url }}" data-en="Open the map ↗">打开足迹地图 ↗</a></p>
+
+    {%- elsif c.kind == 'about' -%}
+    <dl class="ed-about">
+      <div><dt data-en="Study">就读</dt><dd>Xiamen University Malaysia · B.Sc. Data Science</dd></div>
+      <div><dt data-en="Interests">兴趣</dt><dd>AI</dd></div>
+      <div><dt data-en="This site">本站</dt><dd>自娱自乐的网站。</dd></div>
+      <div><dt data-en="Contact">联系</dt><dd>
+        <a href="https://github.com/cupidryan2-art" target="_blank" rel="noopener noreferrer" aria-label="GitHub（在新窗口打开）" data-en-aria-label="GitHub (opens in a new window)">GitHub ↗</a>
+        <a href="https://x.com/cupid1107" target="_blank" rel="noopener noreferrer" aria-label="X（在新窗口打开）" data-en-aria-label="X (opens in a new window)">X ↗</a>
+      </dd></div>
+    </dl>
+    <p class="ed-actions"><a class="ed-pill" href="{{ '/about/' | relative_url }}" data-en="More about me ↗">完整介绍 ↗</a></p>
+
+    {%- else -%}
+    {%- assign posts = site.posts | where: "editions_chapter", c.id -%}
+    <ol class="ed-plates">
+      {%- for post in posts -%}
+      {%- include editions/plate.html post=post index=forloop.index -%}
+      {%- endfor -%}
+    </ol>
+    {%- endif -%}
+  </div>
+</section>
+{%- endfor -%}
