@@ -1,17 +1,20 @@
-/* Spring edition: the living canvas behind the cover and the chapter covers.
+/* Spring edition: the living canvas behind the cover, the chapter covers and each post's opening.
    One fixed WebGL2 canvas. Every scene is a painting taken apart into tens of thousands of dabs
-   (position + depth + colour) over a soft underpainting; the dabs flicker, sway and shift with depth,
-   the pointer stirs them like wet paint, and scrolling from one cover to the next pulls them into
-   streaks while they re-form as the next painting. A ring of lettering turns inside the first scene
-   and is hidden by whatever stands in front of it.
+   (position + depth + colour) over a soft underpainting; the dabs drift and shimmer, shift with depth,
+   the pointer leaves a wake in them like a hand through water, and scrolling from one cover to the next
+   pulls them into streaks while they re-form as the next painting. On the home cover a ring of lettering
+   turns inside the scene and is hidden by whatever stands in front of it.
    Scenes: "meadow", "dawn", "night" are drawn by code; "photo" samples an image (data-sp-src).
+   Kept smooth on purpose: the paintings are made off the main thread (a worker), each lives in its own
+   GPU buffer so changing scene uploads nothing, dabs are instanced quads (a streak costs its own area,
+   not a square of its length), and everything driven by scroll or pointer eases towards its target.
    Without WebGL2 nothing here runs and the CSS fallback (gradient + arched title) stays. */
 (function () {
   'use strict';
   var root = document.documentElement;
   var canvas = document.getElementById('spCanvas');
   var wins = [].slice.call(document.querySelectorAll('[data-sp-scene]'));
-  if (!canvas || !wins.length) return;
+  if (!canvas || !wins.length) { root.classList.remove('sp-gl'); return; }
   var gl = null;
   try { gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: true, powerPreference: 'high-performance' }); } catch (e) { gl = null; }
   if (!gl) { root.classList.remove('sp-gl'); return; }
@@ -25,7 +28,14 @@
     if (m === 'light') return false;
     return darkQuery.matches;
   }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function smooth(a, b, x) { var t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 
+  /* ---------- the painters ----------
+     kit() is self-contained (it reads nothing outside itself): its source is handed to a worker, and it is
+     only called here if a worker cannot start. It returns build(kind, n, aspect, dark, photo) ->
+     { data: n * 7 floats (u, v, depth, r, g, b, size), back: the underpainting, 64 x 40 RGBA }. */
+  function kit() {
   /* ---------- small maths ---------- */
   function rng(seed) {
     var a = seed >>> 0;
@@ -311,6 +321,32 @@
     for (i = 0; i < BW * BH; i++) { bytes[i * 4] = img[i * 3] * 255; bytes[i * 4 + 1] = img[i * 3 + 1] * 255; bytes[i * 4 + 2] = img[i * 3 + 2] * 255; bytes[i * 4 + 3] = 255; }
     return bytes;
   }
+  // The same shuffle for every painting of a given size: dab k of one scene still becomes dab k of the next,
+  // and any leading share of the dabs is an even sample of the whole picture (used to thin the streaks).
+  var order = null;
+  function shuffle(n) {
+    if (order && order.length === n) return order;
+    var R = rng(n * 31 + 7), k, j, t; order = new Uint32Array(n);
+    for (k = 0; k < n; k++) order[k] = k;
+    for (k = n - 1; k > 0; k--) { j = Math.floor(R() * (k + 1)); t = order[k]; order[k] = order[j]; order[j] = t; }
+    return order;
+  }
+  return function build(kind, n, A, dark, photo) {
+    var B = new Brush(n);
+    if (kind === 'photo' && photo) paintPhoto(B, A, dark, photo);
+    else if (kind === 'night') paintNight(B, A, dark);
+    else if (kind === 'meadow') paintMeadow(B, A, dark);
+    else paintDawn(B, A, dark);   // also stands in for a photo that has not arrived yet
+    var to = shuffle(n), data = new Float32Array(n * 7);
+    for (var k = 0; k < n; k++) {
+      var o = to[k] * 7;
+      data[o] = B.pos[k * 3]; data[o + 1] = B.pos[k * 3 + 1]; data[o + 2] = B.pos[k * 3 + 2];
+      data[o + 3] = B.col[k * 3]; data[o + 4] = B.col[k * 3 + 1]; data[o + 5] = B.col[k * 3 + 2]; data[o + 6] = B.size[k];
+    }
+    return { data: data, back: underpaint(B, A) };
+  };
+  }
+  var BW = 64, BH = 40;   // size of the underpainting kit() returns
 
   /* ---------- GL plumbing ---------- */
   function shader(type, src) {
@@ -329,19 +365,23 @@
     return { p: p, u: u };
   }
   var HEAD = '#version 300 es\nprecision highp float;\n';
+  // One instance per dab: a small rounded quad. Between two random states it glides (no popping).
   var DABS_VS = HEAD + [
-    'in vec3 aPosA; in vec3 aColA; in float aSizeA; in vec3 aPosB; in vec3 aColB; in float aSizeB; in vec4 aRnd;',
-    'uniform float uTime, uMix, uStreak, uIntro, uAspect, uPx, uLive;',
-    'uniform vec2 uPar; uniform sampler2D uFlow;',
-    'out vec3 vCol; out float vAlpha; out float vSquash;',
+    'in vec2 aCorner; in vec3 aPosA; in vec3 aColA; in float aSizeA; in vec3 aPosB; in vec3 aColB; in float aSizeB; in vec4 aRnd;',
+    'uniform float uTime, uMix, uStreak, uIntro, uAspect, uPx, uLive, uCut, uInvN;',
+    'uniform vec2 uPar, uRes; uniform sampler2D uFlow;',
+    'out vec3 vCol; out float vAlpha; out vec2 vAt; out vec2 vHalf;',
     'float hash(float n) { return fract(sin(n) * 43758.5453); }',
     'void main() {',
     '  float m = clamp((uMix - aRnd.x * 0.35) / 0.65, 0.0, 1.0); m = m * m * (3.0 - 2.0 * m);',
     '  vec3 p = mix(aPosA, aPosB, m); vec3 c = mix(aColA, aColB, m); float sz = mix(aSizeA, aSizeB, m);',
     '  float d = p.z, near = 1.0 - d;',
-    '  float tick = floor(uTime * (1.2 + aRnd.x * 2.6) + aRnd.y * 10.0);',
-    '  vec2 jit = vec2(hash(tick + aRnd.z * 91.7), hash(tick * 1.3 + aRnd.w * 57.1)) - 0.5;',
-    '  p.xy += jit * (0.005 + 0.013 * near) * uLive;',
+    '  float ph = uTime * (0.5 + aRnd.x * 1.1) + aRnd.y * 10.0, tk = floor(ph), fr = fract(ph); fr = fr * fr * (3.0 - 2.0 * fr);',
+    '  vec2 j0 = vec2(hash(tk + aRnd.z * 91.7), hash(tk * 1.3 + aRnd.w * 57.1));',
+    '  vec2 j1 = vec2(hash(tk + 1.0 + aRnd.z * 91.7), hash((tk + 1.0) * 1.3 + aRnd.w * 57.1));',
+    '  float w0 = hash(tk * 0.7 + aRnd.x * 13.0), w1 = hash((tk + 1.0) * 0.7 + aRnd.x * 13.0);',
+    '  float l0 = hash(tk + aRnd.y * 7.0), l1 = hash(tk + 1.0 + aRnd.y * 7.0);',
+    '  p.xy += (mix(j0, j1, fr) - 0.5) * (0.006 + 0.016 * near) * uLive;',
     '  p.x += sin(uTime * 0.7 + p.y * 3.0 + aRnd.x * 6.2832) * 0.006 * near * uLive;',
     '  p.xy += uPar * (0.5 - d) * 0.14;',
     '  float it = clamp((uIntro - aRnd.y * 0.62) / 0.38, 0.0, 1.0); it = it * it * (3.0 - 2.0 * it);',
@@ -352,17 +392,19 @@
     '  p.x = mod(p.x + span, span * 2.0) - span;',
     '  vec2 f = texture(uFlow, vec2(p.x / uAspect, p.y) * 0.5 + 0.5).xy;',
     '  p.xy += f * (0.55 + 0.75 * near);',
-    '  gl_Position = vec4(p.x / uAspect, p.y, d * 2.0 - 1.0, 1.0);',
-    '  float stretch = 1.0 + s * 18.0;',
-    '  gl_PointSize = sz * uPx * stretch * (0.72 + 0.56 * hash(tick * 0.7 + aRnd.x * 13.0));',
+    '  float keep = 1.0 - smoothstep(uCut - 0.07, uCut, (float(gl_InstanceID) + 0.5) * uInvN);',
+    '  float h = sz * uPx * (0.72 + 0.56 * mix(w0, w1, fr));',
+    '  vHalf = vec2(h * (1.0 + s * 18.0), h) * 0.5; vAt = aCorner * vHalf;',
+    '  vec2 at = vec2(p.x / uAspect, p.y) + aCorner * vHalf * 2.0 / uRes;',
+    '  gl_Position = keep > 0.0 ? vec4(at, d * 2.0 - 1.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);',
     '  float edge = 1.0 - 0.22 * smoothstep(0.55, 1.25, length(vec2(p.x / uAspect, p.y)));',
-    '  vSquash = stretch; vCol = c * edge * (0.86 + 0.28 * hash(tick + aRnd.y * 7.0)); vAlpha = it * (1.0 - 0.5 * s);',
+    '  vCol = c * edge * (0.86 + 0.28 * mix(l0, l1, fr)); vAlpha = it * (1.0 - 0.5 * s) * keep;',
     '}'].join('\n');
   var DABS_FS = HEAD + [
-    'in vec3 vCol; in float vAlpha; in float vSquash; out vec4 o;',
+    'in vec3 vCol; in float vAlpha; in vec2 vAt; in vec2 vHalf; out vec4 o;',
     'void main() {',
-    '  vec2 q = gl_PointCoord * 2.0 - 1.0; q.y *= vSquash;',
-    '  if (length(max(abs(q) - 0.5, 0.0)) > 0.5) discard;',
+    '  float r = vHalf.y * 0.5;',
+    '  if (length(max(abs(vAt) - (vHalf - r), 0.0)) > r) discard;',
     '  o = vec4(vCol, vAlpha);',
     '}'].join('\n');
   var BACK_VS = HEAD + 'in vec2 aXY; out vec2 vUv; void main() { vUv = aXY * 0.5 + 0.5; gl_Position = vec4(aXY, 0.0, 1.0); }';
@@ -402,7 +444,7 @@
 
   var progDabs, progBack, progRing;
   try {
-    progDabs = program(DABS_VS, DABS_FS, ['aPosA', 'aColA', 'aSizeA', 'aPosB', 'aColB', 'aSizeB', 'aRnd']);
+    progDabs = program(DABS_VS, DABS_FS, ['aCorner', 'aPosA', 'aColA', 'aSizeA', 'aPosB', 'aColB', 'aSizeB', 'aRnd']);
     progBack = program(BACK_VS, BACK_FS, ['aXY']);
     progRing = program(RING_VS, RING_FS, ['aRing']);
   } catch (e) { root.classList.remove('sp-gl'); return; }
@@ -413,14 +455,17 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
   }
-  var slotBuf = [gl.createBuffer(), gl.createBuffer()], rndBuf = gl.createBuffer();
-  var slotTex = [tex(gl.LINEAR, gl.CLAMP_TO_EDGE), tex(gl.LINEAR, gl.CLAMP_TO_EDGE)];
   var flowTex = tex(gl.LINEAR, gl.CLAMP_TO_EDGE), textTex = tex(gl.LINEAR_MIPMAP_LINEAR, gl.REPEAT);
   var dabsVao = gl.createVertexArray(), backVao = gl.createVertexArray(), ringVao = gl.createVertexArray();
 
   gl.bindVertexArray(backVao);
-  var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  var tri = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tri);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  gl.bindVertexArray(dabsVao);
+  var quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   var SEG = 160, ringData = new Float32Array((SEG + 1) * 4), ri;
@@ -430,11 +475,12 @@
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.bindVertexArray(null);
 
-  /* ---------- the lettering on the ring ---------- */
+  /* ---------- the lettering on the ring (only where the canvas asks for it: data-ring="Word|词") ---------- */
   // The strip is 8 times as long as it is high, so the ring's height is 2*PI*radius / 8.
+  var ringWords = (canvas.getAttribute('data-ring') || '').split('|').filter(Boolean), hasRing = ringWords.length > 0;
   var TEXT_W = Math.min(4096, gl.getParameter(gl.MAX_TEXTURE_SIZE)), TEXT_H = TEXT_W / 8;
-  var ringWords = (canvas.getAttribute('data-ring') || 'Springtime|春华').split('|');
   function drawText() {
+    if (!hasRing) return;
     var c = document.createElement('canvas'); c.width = TEXT_W; c.height = TEXT_H;
     var g = c.getContext('2d'); if (!g) return;
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -455,119 +501,157 @@
     kick();
   }
 
-  /* ---------- pointer-stirred flow field ---------- */
-  var GW = 48, GH = 30, flow = new Float32Array(GW * GH * 2), flowTmp = new Float32Array(GW * GH * 2), flowEnergy = 0, flowDirty = true;
+  /* ---------- the wake the pointer leaves: a small flow field, stepped at a fixed rate ---------- */
+  var GW = 48, GH = 30, flow = new Float32Array(GW * GH * 2), flowTmp = new Float32Array(GW * GH * 2), flowEnergy = 0, flowDirty = true, flowClock = 0;
+  var FLOW_MAX = 0.15, FLOW_STEP = 1 / 60, FLOW_KEEP = Math.exp(-FLOW_STEP / 0.75);
   gl.bindTexture(gl.TEXTURE_2D, flowTex);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, GW, GH, 0, gl.RG, gl.FLOAT, flow);
   function splat(u, v, du, dv) {
     // u, v in clip space (-1..1); du, dv in scene units
-    var gx = (u * 0.5 + 0.5) * GW, gy = (v * 0.5 + 0.5) * GH, rad = 5.5;
+    var gx = (u * 0.5 + 0.5) * GW, gy = (v * 0.5 + 0.5) * GH, rad = 5.5, turn = (Math.abs(du) + Math.abs(dv)) * 0.2;
     var x0 = Math.max(0, Math.floor(gx - rad * 2)), x1 = Math.min(GW - 1, Math.ceil(gx + rad * 2));
     var y0 = Math.max(0, Math.floor(gy - rad * 2)), y1 = Math.min(GH - 1, Math.ceil(gy + rad * 2));
     for (var y = y0; y <= y1; y++) for (var x = x0; x <= x1; x++) {
-      var dx = x + 0.5 - gx, dy = y + 0.5 - gy, w = Math.exp(-(dx * dx + dy * dy) / (rad * rad));
+      var dx = x + 0.5 - gx, dy = y + 0.5 - gy, w = Math.exp(-(dx * dx + dy * dy) / (rad * rad)) * 0.5;
       var o = (y * GW + x) * 2;
       // push along the stroke, plus a turn around it so the paint curls
-      flow[o] = clamp(flow[o] + (du - dy * 0.03 * Math.abs(du + dv) * 8) * w * 1.6, -0.5, 0.5);
-      flow[o + 1] = clamp(flow[o + 1] + (dv + dx * 0.03 * Math.abs(du + dv) * 8) * w * 1.6, -0.5, 0.5);
+      flow[o] = clamp(flow[o] + (du - dy * turn) * w, -FLOW_MAX, FLOW_MAX);
+      flow[o + 1] = clamp(flow[o + 1] + (dv + dx * turn) * w, -FLOW_MAX, FLOW_MAX);
     }
-    flowEnergy = 1; kick();
+    flowEnergy = 1;
   }
   function stepFlow(dt) {
-    if (flowEnergy < 0.0005) { if (flowDirty) { flow.fill(0); uploadFlow(); flowDirty = false; } return; }
-    var keep = Math.pow(0.9, dt * 60), e = 0, x, y, o;
-    for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
-      o = (y * GW + x) * 2;
-      var l = (y * GW + Math.max(0, x - 1)) * 2, r = (y * GW + Math.min(GW - 1, x + 1)) * 2, u = (Math.max(0, y - 1) * GW + x) * 2, d = (Math.min(GH - 1, y + 1) * GW + x) * 2;
-      var fx = (flow[o] * 0.6 + (flow[l] + flow[r] + flow[u] + flow[d]) * 0.1) * keep;
-      var fy = (flow[o + 1] * 0.6 + (flow[l + 1] + flow[r + 1] + flow[u + 1] + flow[d + 1]) * 0.1) * keep;
-      flowTmp[o] = fx; flowTmp[o + 1] = fy; e = Math.max(e, Math.abs(fx), Math.abs(fy));
+    if (flowEnergy < 0.0004) { if (flowDirty) { flow.fill(0); uploadFlow(); flowDirty = false; } flowClock = 0; return; }
+    flowClock = Math.min(flowClock + dt, FLOW_STEP * 3);
+    var stepped = false, e = flowEnergy, x, y, o;
+    while (flowClock >= FLOW_STEP) {
+      flowClock -= FLOW_STEP; stepped = true; e = 0;
+      for (y = 0; y < GH; y++) for (x = 0; x < GW; x++) {
+        o = (y * GW + x) * 2;
+        var l = (y * GW + Math.max(0, x - 1)) * 2, r = (y * GW + Math.min(GW - 1, x + 1)) * 2, u = (Math.max(0, y - 1) * GW + x) * 2, d = (Math.min(GH - 1, y + 1) * GW + x) * 2;
+        var fx = (flow[o] * 0.72 + (flow[l] + flow[r] + flow[u] + flow[d]) * 0.07) * FLOW_KEEP;
+        var fy = (flow[o + 1] * 0.72 + (flow[l + 1] + flow[r + 1] + flow[u + 1] + flow[d + 1]) * 0.07) * FLOW_KEEP;
+        flowTmp[o] = fx; flowTmp[o + 1] = fy; e = Math.max(e, Math.abs(fx), Math.abs(fy));
+      }
+      var swap = flow; flow = flowTmp; flowTmp = swap;
     }
-    var swap = flow; flow = flowTmp; flowTmp = swap; flowEnergy = e; flowDirty = true; uploadFlow();
+    flowEnergy = e;
+    if (stepped || flowEnergy === 1) { flowDirty = true; uploadFlow(); }
   }
   function uploadFlow() {
     gl.bindTexture(gl.TEXTURE_2D, flowTex);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GW, GH, gl.RG, gl.FLOAT, flow);
   }
 
-  /* ---------- scenes and the two slots the shader blends between ---------- */
-  var N = 0, aspect = 1, cw = 0, ch = 0, dpr = 1, scenes = [], held = [-1, -1], photos = {};
-  function sceneOf(i) {
-    if (scenes[i]) return scenes[i];
-    var el = wins[i], kind = el.getAttribute('data-sp-scene'), dark = isDark(), B = new Brush(N);
+  /* ---------- paintings: made in a worker, kept on the GPU one buffer each ----------
+     A "set" is every scene painted for one size and one mode. The set on screen (cur) stays up while the
+     next one (nxt) is being painted, so a resize or a light/dark switch never blanks or stalls the canvas. */
+  var N = 0, aspect = 1, cw = 0, ch = 0, quality = 1, photos = {}, cur = null, nxt = null, genCount = 0, held = [-1, -1], slotTex = [null, null];
+  var worker = null, paintHere = null;
+  try {
+    var workerSrc = 'var build=(' + kit.toString() + ')();onmessage=function(e){var m=e.data,r=build(m.kind,m.n,m.aspect,m.dark,m.photo);' +
+      'postMessage({gen:m.gen,i:m.i,ver:m.ver,data:r.data,back:r.back},[r.data.buffer,r.back.buffer]);};';
+    worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
+    worker.onmessage = function (e) { install(e.data); };
+    worker.onerror = function () { worker = null; [cur, nxt].forEach(function (set) { if (set) wins.forEach(function (el, i) { if (!set.scenes[i]) ask(set, i); }); }); };
+  } catch (e) { worker = null; }
+
+  function ask(set, i) {
+    var el = wins[i], kind = el.getAttribute('data-sp-scene');
     var photo = kind === 'photo' ? photos[el.getAttribute('data-sp-src')] : null;
-    if (kind === 'photo' && photo) paintPhoto(B, aspect, dark, photo);
-    else if (kind === 'night') paintNight(B, aspect, dark);
-    else if (kind === 'meadow') paintMeadow(B, aspect, dark);
-    else paintDawn(B, aspect, dark);   // also stands in for a photo that has not arrived yet
-    var data = new Float32Array(N * 7);
-    for (var k = 0; k < N; k++) {
-      data[k * 7] = B.pos[k * 3]; data[k * 7 + 1] = B.pos[k * 3 + 1]; data[k * 7 + 2] = B.pos[k * 3 + 2];
-      data[k * 7 + 3] = B.col[k * 3]; data[k * 7 + 4] = B.col[k * 3 + 1]; data[k * 7 + 5] = B.col[k * 3 + 2]; data[k * 7 + 6] = B.size[k];
-    }
-    scenes[i] = { data: data, back: underpaint(B, aspect), stand: kind === 'photo' && !photo };
-    return scenes[i];
+    var m = { gen: set.gen, i: i, ver: photo ? 2 : 1, kind: kind, n: set.n, aspect: set.aspect, dark: set.dark, photo: photo || null };
+    if (worker) { worker.postMessage(m); return; }
+    setTimeout(function () {
+      if (!paintHere) paintHere = kit();
+      var r = paintHere(m.kind, m.n, m.aspect, m.dark, m.photo);
+      install({ gen: m.gen, i: m.i, ver: m.ver, data: r.data, back: r.back });
+    }, 0);
   }
+  function install(m) {
+    var set = cur && cur.gen === m.gen ? cur : nxt && nxt.gen === m.gen ? nxt : null;
+    if (!set) return;   // painted for a size or mode that has since changed
+    var old = set.scenes[m.i];
+    if (old && old.ver > m.ver) return;
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW);
+    var t = tex(gl.LINEAR, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, BW, BH, 0, gl.RGBA, gl.UNSIGNED_BYTE, m.back);
+    set.scenes[m.i] = { buf: buf, tex: t, ver: m.ver };
+    if (old) { gl.deleteBuffer(old.buf); gl.deleteTexture(old.tex); }
+    if (set === cur) { if (held[0] === m.i) held[0] = -1; if (held[1] === m.i) held[1] = -1; }
+    kick();
+  }
+  function dispose(set) {
+    set.scenes.forEach(function (s) { if (s) { gl.deleteBuffer(s.buf); gl.deleteTexture(s.tex); } });
+    gl.deleteBuffer(set.rnd);
+  }
+  // Start painting every scene for the current size and mode, the ones in view first.
+  function plan() {
+    if (!N) return;
+    if (nxt) dispose(nxt);
+    var a = 7, k, rnd = new Float32Array(N * 4);
+    for (k = 0; k < N * 4; k++) { a = (Math.imul(a, 1664525) + 1013904223) | 0; rnd[k] = (a >>> 8) / 16777216; }
+    nxt = { gen: ++genCount, n: N, aspect: aspect, dark: isDark(), scenes: [], rnd: gl.createBuffer() };
+    gl.bindBuffer(gl.ARRAY_BUFFER, nxt.rnd); gl.bufferData(gl.ARRAY_BUFFER, rnd, gl.STATIC_DRAW);
+    var here = view.x, list = wins.map(function (el, i) { return i; }).sort(function (p, q) { return Math.abs(p - here) - Math.abs(q - here); });
+    var set = nxt; list.forEach(function (i) { ask(set, i); });
+  }
+  function adopt() {
+    if (cur) dispose(cur);
+    cur = nxt; nxt = null; held = [-1, -1];
+    gl.bindVertexArray(dabsVao); gl.bindBuffer(gl.ARRAY_BUFFER, cur.rnd);
+    gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(7, 1);
+    gl.bindVertexArray(null);
+  }
+  // Point one of the two blended slots at a scene: only attribute pointers change, nothing is uploaded.
   function hold(slot, i) {
     if (held[slot] === i) return;
-    var s = sceneOf(i);
-    gl.bindBuffer(gl.ARRAY_BUFFER, slotBuf[slot]); gl.bufferData(gl.ARRAY_BUFFER, s.data, gl.DYNAMIC_DRAW);
-    gl.bindTexture(gl.TEXTURE_2D, slotTex[slot]);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, BW, BH, 0, gl.RGBA, gl.UNSIGNED_BYTE, s.back);
-    held[slot] = i;
+    var s = cur.scenes[i], base = 1 + slot * 3;
+    gl.bindVertexArray(dabsVao); gl.bindBuffer(gl.ARRAY_BUFFER, s.buf);
+    gl.enableVertexAttribArray(base); gl.vertexAttribPointer(base, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribDivisor(base, 1);
+    gl.enableVertexAttribArray(base + 1); gl.vertexAttribPointer(base + 1, 3, gl.FLOAT, false, 28, 12); gl.vertexAttribDivisor(base + 1, 1);
+    gl.enableVertexAttribArray(base + 2); gl.vertexAttribPointer(base + 2, 1, gl.FLOAT, false, 28, 24); gl.vertexAttribDivisor(base + 2, 1);
+    gl.bindVertexArray(null);
+    held[slot] = i; slotTex[slot] = s.tex;
   }
-  function invalidate() { scenes = []; held = [-1, -1]; }
   function loadPhotos() {
-    wins.forEach(function (el, i) {
+    wins.forEach(function (el) {
       var src = el.getAttribute('data-sp-src');
       if (el.getAttribute('data-sp-scene') !== 'photo' || !src || photos[src] !== undefined) return;
       photos[src] = null;
       var img = new Image();
       img.onload = function () {
         try {
-          var c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-          var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+          // a painting needs little of a photo: sample it small, whatever size it came in
+          var k = Math.min(1, 384 / Math.max(1, img.naturalWidth)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+          var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, c.width, c.height);
           photos[src] = { w: c.width, h: c.height, data: g.getImageData(0, 0, c.width, c.height).data };
         } catch (e) { return; }
-        wins.forEach(function (w, j) { if (w.getAttribute('data-sp-src') === src) { scenes[j] = null; if (held[0] === j) held[0] = -1; if (held[1] === j) held[1] = -1; } });
-        kick();
+        [cur, nxt].forEach(function (set) { if (set) wins.forEach(function (w, j) { if (w.getAttribute('data-sp-src') === src) ask(set, j); }); });
       };
       img.src = src;
     });
   }
 
-  function layoutBuffers() {
-    gl.bindVertexArray(dabsVao);
-    [0, 1].forEach(function (slot) {
-      gl.bindBuffer(gl.ARRAY_BUFFER, slotBuf[slot]);
-      if (held[slot] < 0) gl.bufferData(gl.ARRAY_BUFFER, N * 28, gl.DYNAMIC_DRAW);
-      var base = slot * 3;
-      gl.enableVertexAttribArray(base); gl.vertexAttribPointer(base, 3, gl.FLOAT, false, 28, 0);
-      gl.enableVertexAttribArray(base + 1); gl.vertexAttribPointer(base + 1, 3, gl.FLOAT, false, 28, 12);
-      gl.enableVertexAttribArray(base + 2); gl.vertexAttribPointer(base + 2, 1, gl.FLOAT, false, 28, 24);
-    });
-    var R = rng(7), rnd = new Float32Array(N * 4);
-    for (var k = 0; k < N * 4; k++) rnd[k] = R();
-    gl.bindBuffer(gl.ARRAY_BUFFER, rndBuf); gl.bufferData(gl.ARRAY_BUFFER, rnd, gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
-    gl.bindVertexArray(null);
-  }
-
+  var sizeTimer = 0;
   function resize() {
     var w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    var ratio = Math.min(window.devicePixelRatio || 1, w * h > 1600000 ? 1.25 : 1.75);
-    var changed = Math.abs(w - cw) > 1 || Math.abs(h - ch) > 1;
-    if (!changed && ratio === dpr) return;
-    cw = w; ch = h; dpr = ratio; aspect = w / h;
-    canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    var n = Math.round(clamp(w * h / 10.5, 26000, 120000));
-    N = n; invalidate(); layoutBuffers();
+    var ratio = Math.min(window.devicePixelRatio || 1, w * h > 1600000 ? 1.25 : 1.75) * quality;
+    var pw = Math.round(w * ratio), ph = Math.round(h * ratio);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; gl.viewport(0, 0, pw, ph); }
+    if (Math.abs(w - cw) <= 1 && Math.abs(h - ch) <= 1) return;
+    cw = w; ch = h; aspect = w / h;
+    N = Math.round(clamp(w * h / 10.5, 26000, 120000));
+    // the painting on screen stretches to the new shape at once; a fresh one follows when the size settles
+    clearTimeout(sizeTimer);
+    if (!cur && !nxt) plan(); else sizeTimer = setTimeout(plan, 160);
   }
 
-  /* ---------- which paintings are in view, and how far between them ---------- */
-  var view = { a: 0, b: 0, mix: 0, streak: 0, hero: 1, any: true };
+  /* ---------- which paintings are in view ---------- */
+  // view.x: a position along the list of windows (1.4 = four tenths of the way from the second to the third);
+  // view.leave: how far the only window in view has slid out of it.
+  var view = { x: 0, leave: 0, any: true };
   function measure() {
     var vh = window.innerHeight, best = -1, second = -1, q1 = 0, q2 = 0;
     for (var i = 0; i < wins.length; i++) {
@@ -577,38 +661,71 @@
     }
     view.any = q1 > 0.002;
     if (!view.any) return;
-    if (q2 <= 0.002) { view.a = view.b = best; view.mix = 0; view.streak = Math.pow(clamp(1 - q1, 0, 1), 1.25) * 0.9; }
+    if (q2 <= 0.002) { view.x = best; view.leave = Math.pow(clamp(1 - q1, 0, 1), 1.25) * 0.9; }
     else {
       var t = q2 / (q1 + q2), lo = Math.min(best, second), hi = Math.max(best, second);
-      var toward = best === lo ? t : 1 - t;   // 0 = all of the earlier painting, 1 = all of the later one
-      view.a = lo; view.b = hi; view.mix = smooth(0.28, 0.72, toward); view.streak = Math.pow(Math.sin(Math.PI * toward), 1.8);
+      view.x = lo + (best === lo ? t : 1 - t) * (hi - lo); view.leave = 0;
     }
-    view.hero = view.a === 0 ? (view.b === 0 ? 1 : 1 - view.mix) : 0;
   }
 
   /* ---------- frame ---------- */
-  var raf = 0, start = 0, last = 0, introAt = -1, stateKey = '';
-  var pointer = { x: 0, y: 0, tx: 0, ty: 0, lu: 0, lv: 0, has: false };
+  var raf = 0, start = 0, last = 0, introAt = -1, stateKey = '', slow = 0;
+  var cam = { x: 0, leave: 0, fresh: true };                       // view, eased
+  var pointer = { tx: 0, ty: 0, px: 0, py: 0, wx: 0, wy: 0, has: false, fresh: true };
+  var scroll = { y: window.pageYOffset || 0, v: 0 };               // v: viewport heights per second, eased
+  function ease(dt, rate) { return 1 - Math.exp(-dt * rate); }
   function set(prog, name, kind, a, b, c) { var loc = prog.u[name]; if (loc == null) return; if (kind === 1) gl.uniform1f(loc, a); else if (kind === 2) gl.uniform2f(loc, a, b); else if (kind === 3) gl.uniform3f(loc, a, b, c); else gl.uniform1i(loc, a); }
+  function ready(i) { return !!(cur && cur.scenes[i]); }
   function frame(now) {
     raf = 0;
     if (!start) start = now;
-    var t = (now - start) / 1000, dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016); last = now;
+    var gap = last ? now - last : 16, t = (now - start) / 1000, dt = Math.min(0.05, gap / 1000); last = now;
     resize(); measure();
-    if (!view.any || !N) return;
-    var live = still.matches ? 0 : 1;
-    if (introAt < 0) introAt = t;
-    var intro = live ? clamp((t - introAt) / 2.6, 0, 1) : 1;
-    // slots: keep whatever is already uploaded where it is
-    var mixv = view.mix, a = view.a, b = view.b;
+    if (!view.any || !N) { cam.fresh = true; return; }
+    if (cam.fresh) { scroll.y = window.pageYOffset || 0; scroll.v = 0; }
+    var lastWin = wins.length - 1;
+    if (nxt && nxt.scenes[Math.floor(view.x)] && nxt.scenes[Math.min(lastWin, Math.ceil(view.x))]) adopt();
+    if (!cur) return;   // the first painting is still on its way; install() calls back
+    var moving = still.matches ? 0 : 1;
+
+    // ease the view towards where the page is, so wheel steps and jumps glide instead of snapping
+    if (cam.fresh || !moving) { cam.x = view.x; cam.leave = view.leave; cam.fresh = false; }
+    else {
+      cam.x += (view.x - cam.x) * ease(dt, 9); cam.leave += (view.leave - cam.leave) * ease(dt, 9);
+      if (Math.abs(view.x - cam.x) < 0.002) cam.x = view.x;
+    }
+    var a = clamp(Math.floor(cam.x + 0.0001), 0, lastWin), frac = clamp(cam.x - a, 0, 1), b = frac > 0.002 ? Math.min(lastWin, a + 1) : a;
+    if (b === a) frac = 0;
+    // a scene that is not painted yet is stood in for by its neighbour
+    if (!ready(a) && ready(b)) { a = b; frac = 0; } else if (!ready(b) && ready(a)) { b = a; frac = 0; }
+    if (!ready(a)) { for (var j = 0; j <= lastWin; j++) if (ready(j)) { a = b = j; frac = 0; break; } }
+    if (!ready(a)) return;
+    var mixv = smooth(0.28, 0.72, frac), streak = Math.max(Math.pow(Math.sin(Math.PI * frac), 1.8), cam.leave);
+    var hero = a === 0 ? 1 - mixv : 0;
+    // slots: keep whatever is already bound where it is
     if (held[0] === a || held[1] === b) { hold(0, a); hold(1, b); }
     else if (held[1] === a || held[0] === b) { hold(1, a); hold(0, b); mixv = 1 - mixv; }
     else { hold(0, a); hold(1, b); }
     if (stateKey !== a + ',' + b) { stateKey = a + ',' + b; canvas.setAttribute('data-sp-state', stateKey); }   // which paintings are up (read by the smoke test)
+
+    if (introAt < 0) introAt = t;
+    var intro = moving ? clamp((t - introAt) / 2.4, 0, 1) : 1;
+
+    // pointer: parallax follows slowly; the wake follows the eased pointer, so it trails like water
+    pointer.px += (pointer.tx - pointer.px) * ease(dt, 3.5); pointer.py += (pointer.ty - pointer.py) * ease(dt, 3.5);
+    if (pointer.has && moving) {
+      if (pointer.fresh) { pointer.wx = pointer.tx; pointer.wy = pointer.ty; pointer.fresh = false; }
+      var nx = pointer.wx + (pointer.tx - pointer.wx) * ease(dt, 14), ny = pointer.wy + (pointer.ty - pointer.wy) * ease(dt, 14);
+      var du = (nx - pointer.wx) * aspect, dv = ny - pointer.wy;
+      if (Math.abs(du) + Math.abs(dv) > 0.0004) splat(nx, ny, clamp(du, -0.09, 0.09), clamp(dv, -0.09, 0.09));
+      pointer.wx = nx; pointer.wy = ny;
+    }
     stepFlow(dt);
-    pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3); pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3);
-    var parX = pointer.x * 0.55 + Math.sin(t * 0.17) * 0.45 * live, parY = pointer.y * 0.35 + Math.cos(t * 0.13) * 0.25 * live;
-    var dark = isDark();
+    // scrolling leans the near dabs against the far ones for a moment
+    var y = window.pageYOffset || 0, vy = clamp((y - scroll.y) / Math.max(1, ch) / Math.max(dt, 0.004), -3, 3); scroll.y = y;
+    scroll.v += (vy - scroll.v) * ease(dt, 7);
+    var parX = pointer.px * 0.55 + Math.sin(t * 0.17) * 0.45 * moving, parY = pointer.py * 0.35 + Math.cos(t * 0.13) * 0.25 * moving + scroll.v * 0.3 * moving;
+    var dark = cur.dark;
 
     gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -617,28 +734,33 @@
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, slotTex[1]);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, flowTex);
     set(progBack, 'uA', 0, 0); set(progBack, 'uB', 0, 1); set(progBack, 'uFlow', 0, 2);
-    set(progBack, 'uMix', 1, mixv); set(progBack, 'uStreak', 1, view.streak); set(progBack, 'uIntro', 1, smooth(0, 0.7, intro));
+    set(progBack, 'uMix', 1, mixv); set(progBack, 'uStreak', 1, streak); set(progBack, 'uIntro', 1, smooth(0, 0.7, intro));
     set(progBack, 'uDim', 1, dark ? 0.9 : 0.97);
     if (dark) set(progBack, 'uBase', 3, 0.055, 0.055, 0.06); else set(progBack, 'uBase', 3, 0.957, 0.945, 0.918);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
+    // the longer the streaks, the fewer dabs they need: draw a leading share and fade its last few
+    var share = (1 - 0.8 * smooth(0.04, 0.55, streak)) * 1.08, count = Math.min(cur.n, Math.ceil(cur.n * share));
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(progDabs.p); gl.bindVertexArray(dabsVao);
     set(progDabs, 'uFlow', 0, 2);
-    set(progDabs, 'uTime', 1, t); set(progDabs, 'uMix', 1, mixv); set(progDabs, 'uStreak', 1, view.streak); set(progDabs, 'uIntro', 1, intro);
-    set(progDabs, 'uAspect', 1, aspect); set(progDabs, 'uPx', 1, canvas.height / 800 * (ch < 560 ? 1.25 : 1)); set(progDabs, 'uLive', 1, live);
-    set(progDabs, 'uPar', 2, parX, parY);
-    gl.drawArrays(gl.POINTS, 0, N);
+    set(progDabs, 'uTime', 1, t); set(progDabs, 'uMix', 1, mixv); set(progDabs, 'uStreak', 1, streak); set(progDabs, 'uIntro', 1, intro);
+    set(progDabs, 'uAspect', 1, cur.aspect); set(progDabs, 'uPx', 1, canvas.height / 800 * (ch < 560 ? 1.25 : 1)); set(progDabs, 'uLive', 1, moving);
+    set(progDabs, 'uCut', 1, share); set(progDabs, 'uInvN', 1, 1 / cur.n);
+    set(progDabs, 'uPar', 2, parX, parY); set(progDabs, 'uRes', 2, canvas.width, canvas.height);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
 
-    var ringAlpha = view.hero * Math.pow(1 - view.streak, 1.6) * smooth(0.55, 1, intro);
+    var ringAlpha = hasRing ? hero * Math.pow(1 - streak, 1.6) * smooth(0.55, 1, intro) : 0;
     if (ringAlpha > 0.01) {
       gl.depthMask(false);
       gl.useProgram(progRing.p); gl.bindVertexArray(ringVao);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, textTex);
       var radius = Math.min(0.56, aspect * 0.7);
       set(progRing, 'uText', 0, 3); set(progRing, 'uFlow', 0, 2);
-      set(progRing, 'uAngle', 1, live ? -1.15 - t * 0.2 : -1.5);   // -PI/2 puts the first word square to the viewer set(progRing, 'uTilt', 1, 0.27); set(progRing, 'uRoll', 1, -0.06);
+      // -PI/2 puts the first word square to the viewer
+      set(progRing, 'uAngle', 1, moving ? -1.15 - t * 0.2 : -1.5);
+      set(progRing, 'uTilt', 1, 0.27); set(progRing, 'uRoll', 1, -0.06);
       set(progRing, 'uRadius', 1, radius); set(progRing, 'uHeight', 1, TAU * radius / 8);
       set(progRing, 'uAspect', 1, aspect); set(progRing, 'uDepth', 1, 0.5);
       set(progRing, 'uCenter', 2, 0, aspect < 0.78 ? 0.16 : 0.12); set(progRing, 'uPar', 2, parX, parY);
@@ -648,7 +770,13 @@
       gl.depthMask(true);
     }
     gl.bindVertexArray(null);
-    if (live && !document.hidden) raf = requestAnimationFrame(frame);
+
+    // if this machine keeps missing frames, paint at a lower resolution rather than stutter
+    if (moving && gap < 250) {
+      slow = gap > 24 ? slow + 1 : Math.max(0, slow - 0.25);
+      if (slow > 24 && quality > 0.6) { quality = Math.max(0.6, quality * 0.85); slow = 0; }
+    }
+    if (moving && !document.hidden) raf = requestAnimationFrame(frame);
   }
   function kick() { if (!raf) raf = requestAnimationFrame(frame); }
 
@@ -656,20 +784,14 @@
   window.addEventListener('scroll', kick, { passive: true });
   window.addEventListener('resize', kick);
   document.addEventListener('visibilitychange', function () { last = 0; if (!document.hidden) kick(); });
-  document.addEventListener('sp:mode', function () { invalidate(); kick(); });
-  if (darkQuery.addEventListener) darkQuery.addEventListener('change', function () { invalidate(); kick(); });
+  document.addEventListener('sp:mode', function () { plan(); kick(); });
+  if (darkQuery.addEventListener) darkQuery.addEventListener('change', function () { plan(); kick(); });
   if (still.addEventListener) still.addEventListener('change', kick);
   window.addEventListener('pointermove', function (e) {
-    if (!cw || !view.any) return;
-    var u = e.clientX / cw * 2 - 1, v = 1 - e.clientY / ch * 2;
-    pointer.tx = u; pointer.ty = v;
-    if (pointer.has && !still.matches) {
-      var du = clamp((u - pointer.lu) * aspect, -0.2, 0.2), dv = clamp(v - pointer.lv, -0.2, 0.2);
-      if (Math.abs(du) + Math.abs(dv) > 0.0015) splat(u, v, du, dv);
-    }
-    pointer.lu = u; pointer.lv = v; pointer.has = true;
+    if (!cw) return;
+    pointer.tx = e.clientX / cw * 2 - 1; pointer.ty = 1 - e.clientY / ch * 2; pointer.has = true;
   }, { passive: true });
-  window.addEventListener('pointerleave', function () { pointer.has = false; });
+  root.addEventListener('pointerleave', function () { pointer.has = false; pointer.fresh = true; });
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (raf) cancelAnimationFrame(raf); raf = 0; root.classList.remove('sp-gl'); });
   canvas.addEventListener('webglcontextrestored', function () { window.location.reload(); });
 
@@ -678,7 +800,7 @@
   root.classList.add('sp-gl');
   loadPhotos();
   drawText();
-  if (document.fonts && document.fonts.load) {
+  if (hasRing && document.fonts && document.fonts.load) {
     Promise.all([document.fonts.load('italic 400 120px "Instrument Serif"', 'Springtime'), document.fonts.load('400 120px "Ma Shan Zheng"', ringWords.join(''))])
       .then(drawText, function () { /* fallback faces stay on the ring */ });
   }

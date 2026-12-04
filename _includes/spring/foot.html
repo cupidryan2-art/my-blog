@@ -1,0 +1,11 @@
+{%- comment -%} Spring edition: the footer, shared by the home page and the post pages. {%- endcomment -%}
+<footer class="sp-foot">
+  <p class="sp-foot-mark"><b>Qlog Editions</b> <span>Spring ’26</span></p>
+  <ul>
+    <li><a href="{{ '/' | relative_url }}" data-en="Classic blog">回到博客</a></li>
+    <li><a href="{{ '/footprint/' | relative_url }}" data-en="Footprints">足迹</a></li>
+    <li><a href="{{ '/about/' | relative_url }}" data-en="About">关于</a></li>
+    <li><a href="{{ '/feed.xml' | relative_url }}">RSS</a></li>
+  </ul>
+  <p class="sp-foot-note">© {{ site.time | date: "%Y" }} {{ site.social.name | default: site.title }}</p>
+</footer>

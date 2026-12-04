@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 {%- comment -%}
-  Spring edition shell (/spring/). A standalone document: it does not go through Chirpy's default layout,
+  Spring edition shell (/spring/ and /spring/posts/<slug>/). A standalone document: it does not go through Chirpy's default layout,
   so none of the theme's CSS/JS (or its HTML rewriting) applies here. Styles live in _includes/spring/style.html,
   the switches and dock in assets/spring/spring.js, the painted canvas in assets/spring/spring-scene.js.
   Type: Instrument Serif (Latin), Ma Shan Zheng (brush titles) and LXGW WenKai TC (text), from Google Fonts;
@@ -17,7 +17,21 @@
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f1ea">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101010">
 {% if site.qlog_noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+{%- include spring/find-post.html -%}
+{%- if sp_post %}
+{%- comment -%} A post's copy in this edition: its title and summary, with the canonical address left on the post itself. {%- endcomment %}
+{%- assign sp_desc = sp_post.description | default: sp_post.excerpt | strip_html | normalize_whitespace | truncate: 160 | escape %}
+<title>{{ sp_post.title | escape }} | {{ site.title | escape }} · Spring ’26</title>
+<meta name="description" content="{{ sp_desc }}">
+<link rel="canonical" href="{{ sp_post.url | absolute_url }}">
+<meta property="og:title" content="{{ sp_post.title | escape }}">
+<meta property="og:description" content="{{ sp_desc }}">
+<meta property="og:type" content="article">
+<meta property="og:url" content="{{ sp_post.url | absolute_url }}">
+<meta property="og:site_name" content="{{ site.title | escape }}">
+{%- else %}
 {% seo %}
+{%- endif %}
 <link rel="icon" type="image/png" sizes="32x32" href="{{ '/assets/img/favicons/favicon-32x32.png' | relative_url }}">
 <link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/img/favicons/apple-touch-icon.png' | relative_url }}">
 <script>(function(d){try{var m=sessionStorage.getItem('mode');if(m==='light'||m==='dark')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('sp-en')}}catch(e){}if(window.WebGL2RenderingContext)d.classList.add('sp-gl')})(document.documentElement)</script>

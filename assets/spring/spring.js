@@ -1,4 +1,5 @@
-/* Spring edition (/spring/): mode and language switches, the bar and the chapter dock.
+/* Spring edition (/spring/ and its post pages): mode and language switches, the bar, the chapter dock,
+   and on a post the reading line and in-edition links.
    The painted canvas lives in spring-scene.js; it hears about a mode change through "sp:mode". No dependencies. */
 (function () {
   'use strict';
@@ -104,16 +105,37 @@
     }
   }
 
+  /* ---- A post: a thin line across the top fills as the text is read; links to other posts stay in this edition ---- */
+  var prose = $('spProse'), progress = $('spProgress');
+  function updateProgress() {
+    if (!prose || !progress) return;
+    var r = prose.getBoundingClientRect(), span = r.height - window.innerHeight * 0.6;
+    var done = span > 0 ? (window.innerHeight * 0.4 - r.top) / span : (r.top < window.innerHeight * 0.4 ? 1 : 0);
+    progress.style.setProperty('--sp-read', String(Math.max(0, Math.min(1, done))));
+  }
+  (function () {
+    var main = $('spMain'), base = main && main.getAttribute('data-sp-root');
+    if (!prose || !base) return;
+    prose.querySelectorAll('a[href]').forEach(function (a) {
+      var u;
+      try { u = new URL(a.getAttribute('href'), window.location.href); } catch (e) { return; }
+      if (u.origin === window.location.origin && u.pathname.indexOf(base + 'posts/') === 0) {
+        u.pathname = base + 'spring/' + u.pathname.slice(base.length);
+        a.setAttribute('href', u.pathname + u.search + u.hash);
+      }
+    });
+  })();
+
   /* ---- Wiring ---- */
   var ticking = false;
   function onScroll() {
     if (ticking) return;
     ticking = true;
-    requestAnimationFrame(function () { ticking = false; updateBar(); dock.update(); });
+    requestAnimationFrame(function () { ticking = false; updateBar(); dock.update(); updateProgress(); });
   }
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
   if (lang() === 'en') applyLang('en');
-  updateBar(); dock.update();
+  updateBar(); dock.update(); updateProgress();
   root.classList.add('sp-ready');
 })();

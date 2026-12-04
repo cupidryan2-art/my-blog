@@ -1,0 +1,11 @@
+{%- comment -%}
+  Sets sp_post to the post a page in spring/posts/ stands for (front matter `spring_post: /posts/<slug>/`,
+  written as it reads, not percent-encoded; Jekyll's post.url is encoded, hence the decode).
+{%- endcomment -%}
+{%- assign sp_post = nil -%}
+{%- if page.spring_post -%}
+  {%- for sp_p in site.posts -%}
+    {%- assign sp_u = sp_p.url | url_decode -%}
+    {%- if sp_u == page.spring_post -%}{%- assign sp_post = sp_p -%}{%- break -%}{%- endif -%}
+  {%- endfor -%}
+{%- endif -%}

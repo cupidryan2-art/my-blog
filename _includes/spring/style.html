@@ -3,8 +3,9 @@
   defined once for light and once for dark; components only read the variables.
   Type is all display faces: --sp-font (Instrument Serif + LXGW WenKai, for text) and --sp-display
   (Instrument Serif + Ma Shan Zheng brush, for titles).
-  html.sp-gl is set by assets/spring/spring-scene.js once the canvas has painted; until then, and without
-  WebGL2, the cover and chapter covers show their CSS skies / photos and the arched SVG title.
+  html.sp-gl is set in the head when the browser has WebGL2 (and taken away again by
+  assets/spring/spring-scene.js if the canvas cannot start); without it the cover, the chapter covers and
+  the post covers show their CSS skies / photos and the arched SVG title.
   Dark applies with html[data-mode="dark"], or with no stored choice when the system prefers dark.
 {%- endcomment -%}
 <style>
@@ -302,6 +303,61 @@ body.sp-body {
 .sp-year a span { overflow-wrap: anywhere; min-width: 0; }
 .sp-year a:hover span { text-decoration: underline; text-underline-offset: 4px; }
 
+/* ---------- A post (/spring/posts/<slug>/): title on a painted window, text on paper, then the next painting ---------- */
+.sp-progress { position: fixed; left: 0; top: 0; z-index: 31; width: 100%; height: 2px; background: var(--sp-focus); transform: scaleX(var(--sp-read, 0)); transform-origin: 0 50%; pointer-events: none; }
+.sp-cover--post { min-height: max(340px, min(78vh, 700px)); min-height: max(340px, min(78svh, 700px)); padding-bottom: clamp(44px, 8vh, 84px); }
+.sp-cover--post h1, .sp-next-title {
+  display: block; margin: 0; font: 400 clamp(46px, 8.4vw, 124px)/1.08 var(--sp-display); letter-spacing: -.01em;
+  text-shadow: 0 2px 40px var(--sp-shade); overflow-wrap: anywhere; text-wrap: balance;
+}
+.sp-cover--post .sp-kicker { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.sp-kicker a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.sp-kicker a:hover { text-decoration-thickness: 2px; }
+.sp-cover--next { min-height: max(300px, min(72vh, 640px)); min-height: max(300px, min(72svh, 640px)); padding-bottom: clamp(36px, 7vh, 72px); color: var(--sp-on-image) !important; text-decoration: none; }
+.sp-cover--next .sp-cover-text, .sp-cover--next .sp-kicker, .sp-cover--next .sp-cover-sub { display: block; }
+.sp-cover--next .sp-next-title { font-size: clamp(40px, 7vw, 104px); transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.sp-cover--next:hover .sp-next-title { transform: translateX(12px); }
+/* the paper slides up over the painting */
+.sp-post-body { position: relative; margin-top: -24px; border-radius: 24px 24px 0 0; padding-top: clamp(30px, 5vw, 60px); }
+.sp-post-meta, .sp-prose, .sp-post-nav { max-width: 760px; margin-left: auto; margin-right: auto; padding-left: clamp(18px, 4vw, 28px); padding-right: clamp(18px, 4vw, 28px); }
+.sp-post-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 0; margin-bottom: 0; font-size: 17px; font-style: italic; color: var(--sp-ink-3); }
+.sp-post-tag::before { content: "#"; }
+.sp-prose { padding-top: clamp(22px, 3vw, 38px); font-size: clamp(19px, 1.45vw, 21px); line-height: 1.95; overflow-wrap: anywhere; --text-2: var(--sp-ink-2); --text-3: var(--sp-ink-3); }
+.sp-prose > * { margin-top: 0; margin-bottom: 1.15em; }
+.sp-prose > :last-child { margin-bottom: 0; }
+.sp-prose h1, .sp-prose h2 { margin: 1.9em 0 .6em; font: 400 1.9em/1.22 var(--sp-display); }
+.sp-prose h3 { margin: 1.7em 0 .5em; font: 400 1.5em/1.25 var(--sp-display); }
+.sp-prose h4, .sp-prose h5, .sp-prose h6 { margin: 1.5em 0 .4em; font: 400 1.2em/1.3 var(--sp-display); }
+.sp-prose > :first-child { margin-top: 0; }
+.sp-prose a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.sp-prose a:hover { text-decoration-thickness: 2px; }
+.sp-prose strong { font-weight: 700; }
+.sp-prose--plain > p:first-of-type:not([style])::first-letter { float: left; margin: .1em .12em 0 0; font: 400 3.5em/.86 var(--sp-display); }
+.sp-prose img { display: block; max-width: 100%; width: auto; height: auto; max-height: 88vh; margin: 1.5em auto; border-radius: 16px; box-shadow: 0 30px 70px -36px var(--sp-shadow); }
+.sp-prose blockquote { margin: 1.6em 0; padding: .1em 0 .1em 1.2em; border-left: 2px solid var(--sp-ink); color: var(--sp-ink-2); font-size: 1.05em; }
+.sp-prose blockquote > :last-child, .sp-prose li > :last-child { margin-bottom: 0; }
+.sp-prose ul, .sp-prose ol { padding-left: 1.5em; }
+.sp-prose li { margin: .3em 0; }
+.sp-prose li > p { margin: 0 0 .5em; }
+.sp-prose hr { height: auto; margin: 2.4em 0; border: 0; text-align: center; color: var(--sp-ink-3); }
+.sp-prose hr::before { content: "✦  ✦  ✦"; white-space: pre; font-size: .8em; }
+.sp-prose code { padding: .12em .4em; border-radius: 6px; background: var(--sp-bg-2); font: .84em/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.sp-prose pre { overflow-x: auto; padding: 16px 18px; border-radius: 14px; background: var(--sp-bg-2); line-height: 1.6; }
+.sp-prose pre code { padding: 0; background: none; }
+.sp-prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .92em; }
+.sp-prose th, .sp-prose td { padding: 8px 14px; border-bottom: 1px solid var(--sp-line); text-align: left; }
+.sp-prose th { font-weight: 400; font-style: italic; color: var(--sp-ink-3); }
+.sp-prose mjx-container { max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.sp-prose mjx-container[display="true"] { padding: 2px 0; }
+.sp-prose .footnotes { margin-top: 2.6em; padding-top: 1em; border-top: 1px solid var(--sp-line); font-size: .86em; color: var(--sp-ink-2); }
+.sp-prose sup a { text-decoration: none; }
+.sp-post-nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0 28px; margin-top: clamp(44px, 6vw, 76px); }
+.sp-post-nav a { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 14px 0; border-top: 1px solid var(--sp-line); text-decoration: none; }
+.sp-post-nav small { font-size: 16px; font-style: italic; color: var(--sp-ink-3); }
+.sp-post-nav span { font: 400 24px/1.25 var(--sp-display); overflow-wrap: anywhere; }
+.sp-post-nav a:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.sp-post-missing { padding-top: 140px; text-align: center; }
+
 /* ---------- Footer ---------- */
 .sp-foot {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px;
@@ -343,6 +399,10 @@ body.sp-body {
 .sp-dock-list a:hover, .sp-dock-list a[aria-current="true"] { background: var(--sp-line); }
 
 /* ---------- Responsive ---------- */
+@media (min-width: 1040px) {
+  /* pictures may run wider than the text column, still centred on it */
+  .sp-prose img { max-width: calc(100% + 240px); margin-left: 50%; margin-right: 0; transform: translateX(-50%); }
+}
 @media (max-width: 860px) {
   .sp-bar-nav { display: none; }
   .sp-lead { grid-template-columns: minmax(0, 1fr); }
@@ -359,6 +419,9 @@ body.sp-body {
   .sp-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .sp-frame { padding-bottom: 76px; }
   .sp-cover { padding-bottom: 84px; }
+  .sp-cover--post, .sp-cover--next { padding-bottom: 40px; }
+  .sp-post-body { margin-top: -18px; border-radius: 18px 18px 0 0; }
+  .sp-prose { line-height: 1.9; }
   .sp-foot-note { margin-left: 0; width: 100%; }
 }
 @media (max-width: 360px) {
@@ -372,6 +435,8 @@ body.sp-body {
   .sp-hero-index { grid-template-columns: repeat(4, auto); }
   .sp-cover { min-height: max(340px, 92vh); min-height: max(340px, 92svh); padding-top: 72px; padding-bottom: 76px; }
   .sp-cover h2 { font-size: clamp(56px, 22vh, 130px); }
+  .sp-cover--post, .sp-cover--next { padding-bottom: 36px; }
+  .sp-cover--post h1, .sp-cover--next .sp-next-title { font-size: clamp(40px, 15vh, 92px); }
   .sp-hero-foot { font-size: 17px; }
   .sp-hero-lede { font-size: 18px; }
 }
@@ -379,5 +444,6 @@ body.sp-body {
   html { scroll-behavior: auto; }
   .sp-sheet, .sp-dock, .sp-bar, .sp-bar::before, body.sp-body, .sp-chapter-body, .sp-index, .sp-foot { transition: none; }
   .sp-hero-foot { animation: none; }
+  .sp-cover--next .sp-next-title { transition: none; }
 }
 </style>
