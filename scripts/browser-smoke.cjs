@@ -207,6 +207,10 @@ const path = require('node:path');
     {
       const sum = origin + '/summer/';
       const base = new URL(origin).pathname.replace(/\/$/, '');
+      // Leave the page as found (size, colour scheme, motion) for the segments that run after this one.
+      const before = { viewport: page.viewportSize(), media: await page.evaluate(() => ({
+        colorScheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+        reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'no-preference' })) };
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
       await page.goto(sum);
@@ -353,8 +357,9 @@ const path = require('node:path');
         assert.ok(await fits(), `summer motion ${width}: overflow in sections`);
         await page.screenshot({ path: path.join(output, `summer-motion-${width}x${height}-dark.png`) });
       }
-      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
       await page.evaluate(() => sessionStorage.removeItem('mode'));
+      await page.setViewportSize(before.viewport);
+      await page.emulateMedia(before.media);
     }
     // 更多风格 (from _data/styles.yml) and the Editions look (/editions/, posts copied by _plugins/editions.rb).
     {
