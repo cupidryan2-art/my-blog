@@ -225,7 +225,7 @@ const path = require('node:path');
       await page.waitForURL('**' + essay);
       await page.goto(origin + '/editions/');
       assert.equal(await page.locator('.ed-chapter').count(), 5, 'Editions: five chapters');
-      assert.ok(await page.locator('.ed-post').count() >= 4, 'Editions: post cards');
+      assert.ok(await page.locator('.ed-plate').count() >= 4, 'Editions: post rows');
       await page.locator('#qlogLang').click();
       assert.equal(await page.locator('.ed-rail-name').first().innerText(), 'Essays', 'Editions: EN labels');
       await page.locator('#qlogLang').click();
