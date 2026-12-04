@@ -203,6 +203,109 @@ const path = require('node:path');
       assert.deepEqual(report.noAlt, [], route + ': img without alt attribute');
       assert.deepEqual(report.noNoopener, [], route + ': target=_blank without noopener');
     }
+    // ---- Summer style (/summer/, layouts in _layouts/summer/): same posts, its own shell ----
+    {
+      const sum = origin + '/summer/';
+      const base = new URL(origin).pathname.replace(/\/$/, '');
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+      await page.goto(sum);
+      await page.evaluate(() => { sessionStorage.removeItem('mode'); localStorage.removeItem('qlog-lang'); });
+      await page.reload();
+      const postCount = await page.locator('.sum-row').count();
+      assert.ok(postCount >= 13, 'summer: every post is listed (' + postCount + ')');
+      assert.equal(await page.locator('.sum-lines a').count(), Math.min(10, postCount), 'summer: hero headline list');
+      assert.match(await page.locator('.sum-wordmark-text').evaluate(el => getComputedStyle(el).fontFamily), /Mr Dafoe/);
+      // Topics filter "All posts"; clearing brings every post back.
+      const topic = page.locator('.sum-topic').first();
+      const topicName = await topic.getAttribute('data-filter');
+      await topic.click();
+      assert.equal(await topic.getAttribute('aria-pressed'), 'true');
+      const shown = await page.locator('.sum-row:not([hidden])').evaluateAll((rows, n) => rows.every(r => r.dataset.cats.includes('|' + n + '|')) ? rows.length : -1, topicName);
+      assert.ok(shown > 0 && shown <= postCount, 'summer: topic filter shows only ' + topicName);
+      await page.locator('#sumFilterClear').click();
+      assert.equal(await page.locator('.sum-row:not([hidden])').count(), postCount);
+      // The section rail marks the section in view.
+      await page.evaluate(() => document.getElementById('years').scrollIntoView());
+      await page.waitForFunction(() => { const a = document.querySelector('#sumRail a[aria-current="true"]'); return a && a.getAttribute('href') === '#years'; });
+      // 中 / EN shares the classic site's preference and survives a reload.
+      await page.locator('#sumLang').click();
+      assert.equal((await page.locator('#recentTitle').textContent()).trim(), 'Latest');
+      await page.reload();
+      assert.equal(await page.evaluate(() => document.documentElement.lang), 'en');
+      assert.equal((await page.locator('#topicsTitle').textContent()).trim(), 'Topics');
+      await page.locator('#sumLang').click();
+      assert.equal((await page.locator('#recentTitle').textContent()).trim(), '最新');
+      // Mode follows Chirpy's contract: system light → dark → back to system.
+      await page.locator('#sumMode').click();
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('mode')), 'dark');
+      assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(12, 10, 26)');
+      await page.locator('#sumMode').click();
+      assert.equal(await page.evaluate(() => sessionStorage.getItem('mode')), null);
+      assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(251, 241, 234)');
+      // Reader: a post link opens exactly that post; ids are unique; images keep alt and get the base path once.
+      const firstHref = await page.locator('.sum-row a').first().getAttribute('href');
+      await page.locator('.sum-row a').first().click();
+      await page.waitForFunction(id => { const a = document.querySelector('.sum-article.is-current'); return a && a.id === id; }, firstHref.split('#')[1]);
+      const reader = await page.evaluate(() => {
+        const arts = [...document.querySelectorAll('.sum-article')];
+        return { count: arts.length, unique: new Set(arts.map(a => a.id)).size, visible: arts.filter(a => a.offsetParent).length,
+          imgs: [...document.querySelectorAll('.sum-article img')].map(i => ({ alt: i.hasAttribute('alt'), src: i.getAttribute('src') })) };
+      });
+      assert.equal(reader.count, postCount, 'summer reader: every post');
+      assert.equal(reader.unique, reader.count, 'summer reader: unique post ids');
+      assert.equal(reader.visible, 1, 'summer reader: one post at a time');
+      for (const img of reader.imgs) assert.ok(img.alt && img.src.startsWith(base + '/assets/') && !img.src.startsWith(base + base + '/'), 'summer reader image: ' + img.src);
+      const older = page.locator('.sum-article.is-current .sum-pager-older');
+      if (await older.count()) {
+        const to = (await older.getAttribute('href')).slice(1);
+        await older.click();
+        await page.waitForFunction(id => document.querySelector('.sum-article.is-current').id === id, to);
+      }
+      // Layout: 375 / 1280 / a short 1000×490 window, light and dark — no horizontal overflow, nothing cut off.
+      const ids = await page.locator('.sum-article').evaluateAll(as => as.map(a => ({ id: a.id, math: a.hasAttribute('data-math') })));
+      const overflow = () => page.evaluate(() => {
+        if (document.documentElement.scrollWidth <= innerWidth) return '';
+        const wide = [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > innerWidth + 0.5 && !(e.parentElement.getBoundingClientRect().right > innerWidth + 0.5); });
+        return document.documentElement.scrollWidth + '>' + innerWidth + ' ' + wide.slice(0, 4).map(e => e.tagName + '.' + e.className + '@' + Math.round(e.getBoundingClientRect().right)).join(', ');
+      });
+      // Right after a viewport resize Chrome can report the old scrollWidth for a frame or two; a real overflow persists.
+      const fits = async () => {
+        const settled = await page.waitForFunction(() => document.documentElement.scrollWidth <= innerWidth, null, { timeout: 3000 }).then(() => true, () => false);
+        if (!settled) console.error('summer overflow: ' + await overflow());
+        return settled;
+      };
+      for (const [width, height] of [[375, 812], [1280, 900], [1000, 490]]) {
+        await page.setViewportSize({ width, height });
+        for (const mode of ['light', 'dark']) {
+          await page.emulateMedia({ colorScheme: mode, reducedMotion: 'reduce' });
+          await page.evaluate(m => sessionStorage.setItem('mode', m), mode);
+          await page.goto(sum);
+          await page.waitForFunction(() => document.documentElement.classList.contains('sum-ready'));
+          assert.ok(await fits(), `summer ${width}x${height} ${mode}: overflow`);
+          assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor), mode === 'light' ? 'rgb(251, 241, 234)' : 'rgb(12, 10, 26)');
+          const hero = await page.evaluate(() => {
+            const h = document.querySelector('.sum-hero').getBoundingClientRect(), i = document.querySelector('.sum-hero-inner').getBoundingClientRect();
+            return { inside: i.top >= h.top && i.bottom <= h.bottom + 0.5, belowBar: i.top >= document.getElementById('sumBar').getBoundingClientRect().bottom - 0.5 };
+          });
+          assert.ok(hero.inside && hero.belowBar, `summer ${width}x${height} ${mode}: hero content cut off ` + JSON.stringify(hero));
+          await page.screenshot({ path: path.join(output, `summer-${width}x${height}-${mode}.png`) });
+          await page.goto(sum + 'read/#' + ids[0].id);
+          await page.locator('.sum-article.is-current').waitFor();
+          assert.ok(await fits(), `summer reader ${width}x${height} ${mode}: overflow`);
+          await page.screenshot({ path: path.join(output, `summer-read-${width}x${height}-${mode}.png`) });
+        }
+      }
+      // Every post at phone width, math typeset included, stays within the screen.
+      await page.setViewportSize({ width: 375, height: 812 });
+      for (const { id, math } of ids) {
+        await page.goto(sum + 'read/#' + id);
+        await page.waitForFunction(id => document.querySelector('.sum-article.is-current').id === id, id);
+        if (math) await page.waitForFunction(id => document.querySelector('#' + id + ' mjx-container'), id, { timeout: 20000 });
+        assert.ok(await fits(), 'summer reader 375: overflow in ' + id);
+      }
+      await page.evaluate(() => sessionStorage.removeItem('mode'));
+    }
     assert.deepEqual(errors, [], 'First-party production page errors');
     console.log('Browser smoke passed: navigation, search, font persistence, pagination, 32 places, locate/clusters/details/images/focus, zoom, TOC and 9 visual variants.');
   } finally { await browser.close(); }

@@ -1,0 +1,21 @@
+{%- comment -%}
+  <head> for the Summer style (/summer/). Standalone: it does not go through Chirpy's default/compress layouts.
+  - seo tag gives <title>, canonical and description, like the classic pages.
+  - qlog_noindex is set only by scripts/build-vercel.rb (Vercel / Cloudflare mirror).
+  - Mode follows Chirpy's own contract (sessionStorage "mode" + html[data-mode]), so the choice carries across styles.
+  - Language follows the classic site's localStorage "qlog-lang".
+{%- endcomment -%}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{% seo %}
+{% if site.qlog_noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbeee6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0a1a" media="(prefers-color-scheme: dark)">
+{% include favicons.html %}
+<script>(function(d){try{var m=sessionStorage.getItem('mode');if(m==='dark'||m==='light')d.setAttribute('data-mode',m);if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('sum-en')}}catch(e){}})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&amp;family=Inter:wght@400;500;600&amp;family=Mr+Dafoe&amp;display=swap">
+<link rel="stylesheet" href="{{ '/assets/summer/summer.css' | relative_url }}">
+<script defer src="{{ '/assets/summer/summer.js' | relative_url }}"></script>
