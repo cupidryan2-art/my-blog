@@ -21,36 +21,61 @@ const path = require('node:path');
     assert.ok(nav.height < 90 && nav.width >= 1279 && nav.rows === 1 && nav.search, 'desktop top navigation: ' + JSON.stringify(nav));
     // Home: the bar is clear over the night hero and the wordmark folds to "Q" once the page scrolls.
     assert.equal(await page.locator('.qlog-index a').count(), 5, 'home index entries');
+    // Every index entry scrolls to a section on this page (none of them leaves the page).
+    const targets = await page.locator('.qlog-index a').evaluateAll(as => as.map(a => { const h = a.getAttribute('href'); return h.startsWith('#') && !!document.getElementById(h.slice(1)) ? '' : h; }));
+    assert.deepEqual(targets.filter(Boolean), [], 'index entries are in-page anchors with a target');
+    assert.match(await page.locator('.hero-title').evaluate(el => getComputedStyle(el).fontFamily), /Great Vibes/, 'the name is set as a signature');
+    // 中 / EN: the toggle swaps the labels, survives a reload, and switches back.
+    await page.locator('#qlogLang').click();
+    assert.equal((await page.locator('#sidebar a.nav-link').first().innerText()).trim(), 'Home', 'EN: nav labels in English');
+    assert.equal(await page.locator('#recentTitle').innerText(), 'Recent Posts', 'EN: section titles in English');
+    await page.reload();
+    assert.equal(await page.evaluate(() => document.documentElement.lang), 'en', 'EN is remembered');
+    assert.equal(await page.locator('#yearsTitle').innerText(), 'Archives');
+    await page.locator('#qlogLang').click();
+    assert.equal((await page.locator('#sidebar a.nav-link').first().innerText()).trim(), '首页', 'back to Chinese');
+    assert.equal(await page.locator('#recentTitle').innerText(), '最近文章');
     assert.ok(await page.evaluate(() => document.documentElement.classList.contains('qlog-over-hero')), 'bar should be clear over the hero');
     assert.ok(await page.locator('#fsSlider').isHidden(), 'text-size control belongs to articles');
-    // Liquid glass (assets/js/qlog-glass.js): with WebGL2 the canvas must really paint the buttons
-    // (the bar looks different with it hidden); without WebGL2 the flat outlined pills stay.
+    // Liquid glass (assets/js/qlog-glass.js): the tabs share one platter and, with WebGL2, a glass
+    // lens sits on the current tab (the bar looks different with the canvas hidden); without WebGL2
+    // the current tab keeps a flat fill.
     const glass = await page.evaluate(() => ({
       gl2: !!document.createElement('canvas').getContext('webgl2'),
       on: document.documentElement.classList.contains('qlog-glass'),
-      border: getComputedStyle(document.querySelector('#sidebar a.nav-link')).borderTopColor,
+      platter: getComputedStyle(document.querySelector('#sidebar ul.nav')).backgroundColor,
+      active: getComputedStyle(document.querySelector('#sidebar .nav-item.active a.nav-link')).backgroundColor,
     }));
+    assert.ok(!/rgba\(0, 0, 0, 0\)/.test(glass.platter), 'the tabs share a platter: ' + glass.platter);
+    const lens = '#sidebar ul.nav > .qlog-glass-canvas';
     if (glass.gl2) {
-      await page.waitForFunction(() => document.querySelector('#sidebar.qlog-glassed') && Number(document.querySelector('#sidebar .qlog-glass-canvas').dataset.frames) > 0);
+      await page.waitForFunction(sel => document.querySelector('#sidebar ul.nav.qlog-glassed') && Number(document.querySelector(sel).dataset.frames) > 0, lens);
       // The hero index and the intro buttons are glass too.
       await page.waitForFunction(() => document.querySelector('.qlog-index ol.qlog-glassed') && document.querySelectorAll('.btn-hero.qlog-glassed').length === 2);
       const clip = await page.locator('#sidebar a.nav-link').first().evaluate(el => { const r = el.getBoundingClientRect(); return { x: r.left - 6, y: r.top - 6, width: r.width + 12, height: r.height + 12 }; });
       await page.evaluate(() => { const v = document.querySelector('.qlog-hero-video'); if (v) v.pause(); });
       await page.waitForTimeout(100);
       const withGlass = await page.screenshot({ clip });
-      await page.evaluate(() => { document.querySelector('#sidebar .qlog-glass-canvas').style.visibility = 'hidden'; });
+      await page.evaluate(sel => { document.querySelector(sel).style.visibility = 'hidden'; }, lens);
       const without = await page.screenshot({ clip });
-      await page.evaluate(() => { document.querySelector('#sidebar .qlog-glass-canvas').style.visibility = ''; document.querySelector('.qlog-hero-video').play().catch(() => {}); });
-      assert.ok(!withGlass.equals(without), 'glass canvas should paint the nav buttons');
-      // Interaction: hovering a nav button swells it (spring transform) and redraws the glass.
+      await page.evaluate(sel => { document.querySelector(sel).style.visibility = ''; }, lens);
+      assert.ok(!withGlass.equals(without), 'the glass lens should sit on the current tab');
+      // Interaction: pressing another tab slides the lens there; the tab text itself never moves.
       const link = page.locator('#sidebar a.nav-link').nth(2);
-      const frames = Number(await page.locator('#sidebar .qlog-glass-canvas').getAttribute('data-frames'));
-      await link.hover();
-      await page.waitForFunction(() => /scale/.test(document.querySelectorAll('#sidebar a.nav-link')[2].style.transform));
-      assert.ok(Number(await page.locator('#sidebar .qlog-glass-canvas').getAttribute('data-frames')) > frames, 'hover should redraw the glass');
-      await page.mouse.move(640, 500);
+      const box = await link.boundingBox();
+      const at = { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 };
+      const before = await page.screenshot({ clip: at });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+      const pressed = await page.screenshot({ clip: at });
+      assert.ok(!before.equals(pressed), 'pressing a tab should bring the lens to it');
+      assert.equal(await link.evaluate(el => el.style.transform), '', 'tab text stays put on the platter');
+      await page.mouse.move(640, 500);   // leave before releasing: no navigation
+      await page.mouse.up();
+      await page.evaluate(() => { const v = document.querySelector('.qlog-hero-video'); if (v) v.play().catch(() => {}); });
     } else {
-      assert.ok(!glass.on && !/rgba\(0, 0, 0, 0\)/.test(glass.border), 'without WebGL2 the outlined pills should stay: ' + JSON.stringify(glass));
+      assert.ok(!glass.on && !/rgba\(0, 0, 0, 0\)/.test(glass.active), 'without WebGL2 the current tab keeps its fill: ' + JSON.stringify(glass));
     }
     // A short scroll, with the hero still under the bar: the bar must frost so the title cannot show through it.
     await page.mouse.wheel(0, 240);
@@ -82,13 +107,18 @@ const path = require('node:path');
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(origin + '/');
     await page.getByRole('button', { name: 'Sidebar', exact: true }).click();
+    // Phone drawer in the bar's language: no avatar, the tabs on one platter, the lens on the current one.
+    assert.equal(await page.locator('#avatar').evaluate(el => getComputedStyle(el).display), 'none', 'drawer hides the avatar');
+    assert.ok(!/rgba\(0, 0, 0, 0\)/.test(await page.locator('#sidebar ul.nav').evaluate(el => getComputedStyle(el).backgroundColor)), 'drawer tabs share a platter');
+    if (glass.gl2) await page.waitForFunction(sel => document.querySelector('#sidebar ul.nav.qlog-glassed') && Number(document.querySelector(sel).dataset.frames) > 0, lens);
+    else assert.ok(!/rgba\(0, 0, 0, 0\)/.test(await page.locator('#sidebar .nav-item.active a.nav-link').evaluate(el => getComputedStyle(el).backgroundColor)), 'drawer: the current tab keeps its fill without WebGL2');
     await page.getByRole('link', { name: '足迹', exact: true }).click();
     await page.locator('#fpSvgMap').waitFor();
     const map = page.locator('#fpSvgMap');
     const waitViewBox = expected => page.waitForFunction(v => document.getElementById('fpSvgMap').getAttribute('viewBox') === v, expected);
     const activeMarker = id => page.waitForFunction(id => { const m = document.querySelector('.fp-marker[data-id="' + id + '"]'); return m && m.classList.contains('is-active') && m.style.display !== 'none'; }, id);
-    // 32 places; Tokyo (2026 and 2019) is listed under both years.
-    assert.equal(await page.locator('.fp-place').count(), 33);
+    // 33 places (Taipei added 2026-05); Tokyo (2026 and 2019) is listed under both years.
+    assert.equal(await page.locator('.fp-place').count(), 34);
     assert.equal(await page.locator('.fp-place[data-id="tokyo"]').count(), 2);
     assert.equal(await map.getAttribute('viewBox'), '0 0 960 500');
     assert.ok(await page.locator('.fp-cluster').count() > 0, 'world view must merge nearby footprints into clusters');

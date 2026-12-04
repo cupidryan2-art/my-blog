@@ -19,23 +19,23 @@ title: About
 
 <div class="about-grid">
   <div class="about-card">
-    <p class="card-label">EDUCATION</p>
+    <p class="card-label" data-en="Education">教育</p>
     <h3>Xiamen University Malaysia</h3>
     <p class="card-detail">B.Sc. Data Science</p>
     <p class="card-meta">Sepang, Malaysia · 2025 → Present</p>
   </div>
 
   <div class="about-card">
-    <p class="card-label">INTERESTS</p>
-    <h3>What I Care About</h3>
+    <p class="card-label" data-en="Interests">兴趣</p>
+    <h3 data-en="What I Care About">我在意的事</h3>
     <div class="interest-tags">
       <span>AI</span>
     </div>
   </div>
 
   <div class="about-card about-card-wide">
-    <p class="card-label">COLOPHON</p>
-    <h3>About This Site</h3>
+    <p class="card-label" data-en="Colophon">关于本站</p>
+    <h3 data-en="About This Site">这个网站</h3>
     <p class="card-detail">自娱自乐的网站。</p>
   </div>
 </div>

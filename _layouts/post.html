@@ -12,7 +12,7 @@ layout: default
     </p>
     <h1 class="post-title-editorial">{{ page.title }}</h1>
     <div class="post-meta-editorial">
-      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y年%m月%d日" }}</time>
+      <time datetime="{{ page.date | date_to_xmlschema }}" data-en="{{ page.date | date: '%B %-d, %Y' }}">{{ page.date | date: "%Y年%m月%d日" }}</time>
       {% if page.tags.size > 0 %}
       <span class="meta-sep">·</span>
       {% for tag in page.tags %}
@@ -26,7 +26,7 @@ layout: default
 
   {% if site.toc and page.toc %}
   <details class="qlog-toc" id="qlogToc" hidden>
-    <summary>文章目录</summary>
+    <summary data-en="Contents">文章目录</summary>
     <nav aria-label="文章目录"></nav>
   </details>
   {% endif %}
@@ -50,7 +50,7 @@ layout: default
 <script defer src="{{ '/assets/js/qlog-post.js' | relative_url }}"></script>
 {% if page.comments and site.twikoo.envId != empty %}
 <section class="qlog-comments" data-comments-enabled>
-  <h2 class="comments-heading">评论</h2>
+  <h2 class="comments-heading" data-en="Comments">评论</h2>
   <div id="tcomment" data-env="{{ site.twikoo.envId | escape }}"></div>
   <p id="commentStatus" role="status">正在载入评论…</p>
   <script defer src="https://cdn.jsdelivr.net/npm/twikoo@1.6.39/dist/twikoo.all.min.js"></script>

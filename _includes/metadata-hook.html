@@ -7,3 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&amp;family=Poppins:wght@400;500;600&amp;family=LXGW+WenKai+TC:wght@400;700&amp;family=LXGW+WenKai:wght@400;700&amp;display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&amp;text=Ruijie%20Qiu&amp;display=swap">
+{%- comment -%}
+  Before first paint: the nav's glass lens continuing from the previous page (assets/js/qlog-glass.js) keeps the
+  current tab's flat fill off; an English reader's page stays hidden until assets/js/qlog-lang.js has swapped the
+  labels (at most 1.5 s, so a failed script never leaves it blank).
+{%- endcomment -%}
+<script>(function(d){try{if(sessionStorage.getItem('qlog-lens'))d.classList.add('qlog-lens-handoff');if(localStorage.getItem('qlog-lang')==='en'){d.lang='en';d.classList.add('qlog-en','qlog-lang-pending');setTimeout(function(){d.classList.remove('qlog-lang-pending')},1500)}}catch(e){}})(document.documentElement)</script>

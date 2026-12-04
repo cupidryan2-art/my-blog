@@ -58,6 +58,9 @@
   --qlog-glass-tint: #ffffff;
   --qlog-glass-rim: #ffffff;
   --qlog-glass-shadow: rgba(20, 20, 19, 0.2);
+  --qlog-lens-tint: #ffffff;   // the nav lens (current tab): clear white glass in light mode
+  --qlog-lens-rim: #ffffff;
+  --qlog-lens-mix: 0.1;
 }
 
 /* ==============================
@@ -97,6 +100,9 @@
   --qlog-glass-tint: #faf9f5;
   --qlog-glass-rim: #ffffff;
   --qlog-glass-shadow: rgba(0, 0, 0, 0.45);
+  --qlog-lens-tint: #6f9cc9;   // in dark mode a cool blue glass, not grey-white
+  --qlog-lens-rim: #d7e6f4;
+  --qlog-lens-mix: 0.26;
 }
 html[data-mode="dark"] { @include qlog-dark; }
 @media (prefers-color-scheme: dark) {
@@ -380,6 +386,7 @@ h1 {
    ============================== */
 :root {
   --ff-display: "Lora", "LXGW WenKai TC", Georgia, serif;
+  --ff-signature: "Great Vibes", "Lora", Georgia, serif;   // only the name's letters are loaded (metadata-hook)
   --ff-ui: "Poppins", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --ff-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --qlog-hero-offset: 3rem;   /* Chirpy's mobile top bar; on desktop the hero runs under the nav */
@@ -478,19 +485,21 @@ h1 {
     animation: fadeUp 1.2s var(--ease) 0.15s both;
   }
 
+  /* The name as a signature: a flowing script (already slanted, so no synthetic italic). */
   .hero-title {
-    font-family: var(--ff-display) !important;
-    font-size: clamp(3.2rem, 8.5vw, 7.4rem) !important;
-    font-weight: 300 !important;
-    letter-spacing: -0.025em;
-    line-height: 1;
+    font-family: var(--ff-signature) !important;
+    font-size: clamp(4.2rem, 11vw, 9.6rem) !important;
+    font-weight: 400 !important;
+    font-synthesis: none;
+    letter-spacing: 0;
+    line-height: 1.1;
     color: var(--text-1);
-    margin: 0 0 1.6rem;
+    margin: 0 0 1.2rem;
     animation: fadeUp 1.4s var(--ease) 0.35s both;
 
     em {
-      font-style: italic;
-      font-weight: 300;
+      font-style: normal;
+      font-weight: 400;
     }
   }
 
@@ -658,8 +667,78 @@ h1 {
   margin: 0 auto 4rem;
 }
 
+/* 03 足迹, 04 归档, 05 关于: short previews so every index entry scrolls like the first two. */
+.qlog-home .qlog-section {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 4rem 0 1rem;
+  scroll-margin-top: var(--qlog-nav-h);
+
+  &:last-child { padding-bottom: 5rem; }
+}
+
+.qlog-section-lede {
+  font-family: var(--ff-display);
+  font-size: clamp(1.1rem, 1.7vw, 1.3rem);
+  color: var(--text-1);
+  margin: 0 0 1.6rem;
+}
+
+.qlog-place-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.6rem;
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+
+  .qlog-place-name { font-family: var(--ff-ui); font-size: 0.95rem; color: var(--text-1); }
+  time { font-family: var(--ff-mono); font-size: 0.72rem; color: var(--text-3); margin-left: 0.3rem; }
+}
+
+.qlog-year-list {
+  list-style: none;
+  margin: 0 0 2rem;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .qlog-year { font-family: var(--ff-display); font-size: 1.5rem; color: var(--text-1); }
+  .qlog-year-count { font-family: var(--ff-mono); font-size: 0.8rem; color: var(--text-2); }
+}
+
+.qlog-about-list {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 0.9rem 1rem;
+  margin: 0 0 2rem;
+
+  dt { font-family: var(--ff-mono); font-size: 0.74rem; font-weight: 500; letter-spacing: 0.08em; color: var(--text-3); padding-top: 0.2rem; }
+  dd { margin: 0; font-family: var(--ff-ui); font-size: 0.95rem; color: var(--text-1); }
+  dd a { margin-right: 1.1rem; color: var(--text-1); }
+}
+
+.qlog-home .qlog-more {
+  font-family: var(--ff-ui);
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-1);
+  text-decoration: underline;
+  text-decoration-color: var(--link-underline-color);
+  text-underline-offset: 0.25em;
+
+  &:hover { text-decoration-color: currentColor; }
+}
+
 @media (max-width: 849px) {
   .qlog-intro { padding: 4rem 0 1rem; }
+  .qlog-home .qlog-section { padding-top: 3rem; }
 }
 
 /* ==============================
@@ -1156,7 +1235,7 @@ a[class*="tag"],
   }
 
   .about-name {
-    font-size: 2rem !important;
+    font-size: 3.2rem !important;
   }
 
   .share-bar {
@@ -1375,17 +1454,18 @@ a[class*="tag"],
 }
 
 .about-name {
-  font-family: var(--ff-serif) !important;
-  font-size: 2.8rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--ff-signature) !important;
+  font-size: 4.2rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0;
   color: var(--text-1);
-  margin: 0 0 0.5rem 0;
-  line-height: 1.1;
+  margin: 0 0 0.3rem 0;
+  line-height: 1.15;
 
   em {
-    font-style: italic;
-    color: var(--text-2);
+    font-style: normal;
+    color: inherit;
   }
 }
 
@@ -1804,7 +1884,7 @@ a[class*="tag"],
   pointer-events: none;
 }
 
-:is(.btn-hero, .tag-pill, .tag-pill-sm, .post-tag, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, .pagination .page-link, #back-to-top, #sidebar-trigger, #search-trigger).qlog-glassed {
+:is(.btn-hero, .share-btn, .about-link-btn, .link-btn, .fp-back, .fp-controls button, .pagination .page-link, #back-to-top, #sidebar-trigger, #search-trigger).qlog-glassed {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
@@ -1837,12 +1917,34 @@ a[class*="tag"],
 /* ==============================
    TOP NAVIGATION (desktop, >= 850px)
    Chirpy's sidebar restyled as a quiet bar across the top: the "Qlog" wordmark folds to "Q" once
-   the page scrolls, links are soft pills in the system UI font, and over the home hero the bar is
-   transparent. CSS only; _layouts/default.html is untouched. assets/js/qlog-sidebar.js moves the
-   search box in, splits the wordmark and sets .qlog-scrolled / .qlog-over-hero on <html>.
-   Below 850px Chirpy's own top bar and slide-in drawer stay exactly as they were.
+   the page scrolls, the tabs sit together on one dim platter (the current one under a glass lens),
+   and over the home hero the bar is transparent. _layouts/default.html is untouched.
+   assets/js/qlog-sidebar.js moves the search box in, splits the wordmark and sets .qlog-scrolled /
+   .qlog-over-hero on <html>. Below 850px it is the phone drawer (PHONE DRAWER below).
    ============================== */
-:root { --qlog-nav-h: 3.9rem; }
+:root {
+  --qlog-nav-h: 3.9rem;
+  /* The dim base the tabs (and the icon buttons) share, like a tab bar's: the current tab carries
+     the glass lens on top of it (assets/js/qlog-glass.js). */
+  --qlog-platter: color-mix(in srgb, var(--bg-alt) 76%, transparent);
+  --qlog-platter-line: color-mix(in srgb, var(--text-1) 9%, transparent);
+  --qlog-tab-dim: 0.66;
+}
+
+/* Tabs and icon buttons on a platter: plain until hovered, the current one lit (a flat fill without
+   WebGL2, the glass lens with it). */
+#sidebar ul.nav,
+#sidebar .sidebar-bottom {
+  background: var(--qlog-platter);
+  box-shadow: inset 0 0 0 1px var(--qlog-platter-line);
+}
+#sidebar ul li.nav-item a.nav-link span { opacity: var(--qlog-tab-dim); transition: opacity 0.25s var(--ease); }
+#sidebar ul li.nav-item a.nav-link:hover span,
+#sidebar ul li.nav-item.active a.nav-link span { opacity: 1; }
+#sidebar ul.nav.qlog-glassed li.nav-item.active a.nav-link,
+html.qlog-lens-handoff #sidebar ul li.nav-item.active a.nav-link,
+#sidebar ul.nav.qlog-glassed li.nav-item a.nav-link:active,
+#sidebar .sidebar-bottom.qlog-glassed :is(#mode-toggle, .sidebar-social-icon):active { background: transparent !important; }
 
 @media (min-width: 850px) {
   :root { --qlog-hero-offset: 0px; }
@@ -1899,7 +2001,8 @@ a[class*="tag"],
     nav {
       flex: 1 1 auto;
       display: flex;
-      justify-content: flex-end;
+      flex-direction: row !important;   // over Bootstrap's .flex-column on Chirpy's <nav>
+      justify-content: flex-start;       // the platter hugs its tabs, right after the wordmark
       width: auto !important;
       min-width: 0;
     }
@@ -1907,8 +2010,12 @@ a[class*="tag"],
     ul.nav {
       flex-direction: row;
       flex-wrap: nowrap;
-      gap: 0.75rem;
+      flex: none;
+      gap: 0.15rem;
+      width: auto !important;
       margin: 0;
+      padding: 0.25rem;
+      border-radius: var(--r-pill);
     }
 
     ul > li:last-child::after { display: none; }
@@ -1921,8 +2028,8 @@ a[class*="tag"],
     }
 
     ul li.nav-item a.nav-link {
-      padding: 0.42rem 1rem !important;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      padding: 0.4rem 1rem !important;
+      border: 0;
       border-radius: var(--r-pill);
       font-family: var(--ff-ui) !important;
       font-size: 0.88rem !important;
@@ -1930,23 +2037,17 @@ a[class*="tag"],
       letter-spacing: 0.01em;
       white-space: nowrap;
       color: currentColor !important;
-      transition: background-color 0.25s var(--ease), border-color 0.25s var(--ease);
+      transition: background-color 0.25s var(--ease);
 
       i { display: none; }
-      span { font-size: 100%; opacity: 0.9; }
+      span { font-size: 100%; }
 
-      &:hover {
-        background: color-mix(in srgb, currentColor 8%, transparent) !important;
-        border-color: color-mix(in srgb, currentColor 34%, transparent);
-      }
+      &:hover { background: color-mix(in srgb, currentColor 7%, transparent) !important; }
     }
 
     ul li.nav-item.active a.nav-link {
-      background: color-mix(in srgb, currentColor 11%, transparent) !important;
-      border-color: color-mix(in srgb, currentColor 30%, transparent);
+      background: color-mix(in srgb, currentColor 12%, transparent) !important;
       font-weight: 500 !important;
-
-      span { opacity: 1; }
     }
 
     .qlog-nav-search {
@@ -1957,25 +2058,28 @@ a[class*="tag"],
 
     .sidebar-bottom {
       flex: none;
-      gap: 0.7rem;
+      gap: 0.1rem;
       width: auto !important;
       margin: 0 !important;
-      padding: 0 !important;
+      padding: 0.25rem !important;
+      border-radius: var(--r-pill);
     }
 
     .sidebar-bottom #mode-toggle,
     .sidebar-bottom .sidebar-social .sidebar-social-icon {
-      width: 2.2rem;
-      height: 2.2rem;
+      width: 2.1rem;
+      height: 2.1rem;
+      margin: 0;
       color: currentColor !important;
       background: transparent !important;
       box-shadow: none !important;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      border: 0;
+      opacity: 0.8;
 
-      &:hover { background: color-mix(in srgb, currentColor 8%, transparent) !important; }
+      &:hover { opacity: 1; background: color-mix(in srgb, currentColor 8%, transparent) !important; }
     }
 
-    .sidebar-social { gap: 0.7rem; }
+    .sidebar-social { gap: 0.1rem; }
 
     /* The text-size control belongs to articles; elsewhere the bar stays quiet. */
     .font-sizer {
@@ -2003,15 +2107,16 @@ a[class*="tag"],
     align-items: center;
     overflow: hidden;
     border-radius: var(--r-pill);
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-    background: transparent;
+    border: 0;
+    background: var(--qlog-platter);
+    box-shadow: inset 0 0 0 1px var(--qlog-platter-line);
     color: currentColor;
     transition: width 0.35s var(--ease), background-color 0.25s var(--ease);
 
     i { color: currentColor; opacity: 0.8; }
     #search-input { color: currentColor; font-family: var(--ff-ui); font-size: 0.88rem; }
 
-    &:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    &:hover { background: color-mix(in srgb, var(--text-1) 10%, var(--qlog-platter)); }
     &:focus-within { width: 13rem; }
   }
 
@@ -2023,27 +2128,6 @@ a[class*="tag"],
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
 
-  }
-
-  /* Liquid glass in the bar: see LIQUID GLASS below. Once the canvas has drawn, #sidebar gets
-     .qlog-glassed and the flat outlines step aside. */
-  #sidebar.qlog-glassed {
-    ul li.nav-item a.nav-link,
-    ul li.nav-item.active a.nav-link,
-    .sidebar-bottom #mode-toggle,
-    .sidebar-bottom .sidebar-social .sidebar-social-icon {
-      border-color: transparent;
-      background: transparent !important;
-
-      &:hover { border-color: transparent; background: transparent !important; }
-    }
-
-    .qlog-nav-search search {
-      border-color: transparent;
-      background: transparent;
-
-      &:hover { background: transparent; }
-    }
   }
 
   #main-wrapper {
@@ -2070,7 +2154,152 @@ a[class*="tag"],
   #sidebar {
     gap: 0.9rem;
 
-    ul.nav { gap: 0.5rem; }
-    ul li.nav-item a.nav-link { padding: 0.38rem 0.7rem !important; font-size: 0.85rem !important; }
+    ul.nav { gap: 0; }
+    ul li.nav-item a.nav-link { padding: 0.38rem 0.72rem !important; font-size: 0.85rem !important; }
   }
+}
+
+/* ==============================
+   PHONE DRAWER (< 850px)
+   Chirpy's slide-in sidebar, in the bar's language: no avatar, the Lora wordmark over a mono tagline,
+   the tabs as rows on one dim platter with the glass lens on the current one (it slides to a tab as
+   it is pressed), and GitHub, X and the mode toggle on a small platter of their own.
+   The slide-in mechanics stay Chirpy's.
+   ============================== */
+@media (max-width: 849px) {
+  #sidebar {
+    align-items: stretch !important;
+    padding: 0 1.1rem;
+    background: var(--bg) !important;
+
+    #avatar { display: none !important; }
+
+    .profile-wrapper {
+      margin: 0 !important;
+      padding: 3.25rem 0.6rem 1.75rem !important;
+    }
+
+    .site-title {
+      font-family: var(--ff-display) !important;
+      font-size: 2rem !important;
+      font-weight: 500 !important;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.45rem !important;
+    }
+
+    .site-subtitle {
+      font-family: var(--ff-mono) !important;
+      font-style: normal !important;
+      font-size: 0.66rem !important;
+      font-weight: 500 !important;
+      letter-spacing: 0.08em;
+    }
+
+    nav { padding: 0 !important; }
+
+    ul.nav {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      margin-bottom: 1.5rem;
+      padding: 0.35rem;
+      border-radius: 1.75rem;
+    }
+
+    ul > li:last-child::after { display: none; }
+
+    ul li.nav-item {
+      margin: 0 !important;
+      padding: 0 !important;
+      opacity: 1;
+    }
+
+    ul li.nav-item a.nav-link {
+      justify-content: flex-start;
+      padding: 0.7rem 1.15rem !important;
+      border: 0;
+      border-radius: var(--r-pill);
+      font-family: var(--ff-ui) !important;
+      font-size: 0.98rem !important;
+      font-weight: 400 !important;
+      color: var(--text-1) !important;
+
+      i { display: none; }
+      span { font-size: 100%; letter-spacing: 0.02em; }
+    }
+
+    ul li.nav-item.active a.nav-link {
+      background: color-mix(in srgb, var(--text-1) 10%, transparent) !important;
+      font-weight: 600 !important;
+    }
+
+    .sidebar-bottom {
+      align-self: flex-start;
+      width: auto !important;
+      gap: 0.15rem;
+      margin: 0 0 2rem !important;
+      padding: 0.3rem !important;
+      border-radius: var(--r-pill);
+    }
+
+    .sidebar-bottom #mode-toggle,
+    .sidebar-bottom .sidebar-social .sidebar-social-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+      margin: 0;
+      color: var(--text-1) !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      border: 0;
+      opacity: 0.8;
+    }
+
+    .sidebar-social { gap: 0.15rem; }
+    .icon-border { display: none; }
+  }
+}
+
+/* ==============================
+   LANGUAGE (中 / EN)
+   assets/js/qlog-lang.js swaps labels and headings; the toggle sits with GitHub and X in the icon
+   platter. An English reader's page stays hidden until the swap (metadata-hook.html, 1.5 s cap).
+   ============================== */
+html.qlog-lang-pending body { visibility: hidden; }
+
+#sidebar .sidebar-social .qlog-lang-toggle {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: var(--ff-ui);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+html.qlog-en #sidebar .sidebar-social .qlog-lang-toggle { font-family: var(--ff-sans); font-size: 0.88rem; font-weight: 500; }
+
+/* Headings spaced out for Chinese read as loose letters in English. */
+html.qlog-en .fp-heading :is(h1, .fp-intro) { letter-spacing: 0.005em; }
+html.qlog-en .fp-heading .fp-eyebrow { letter-spacing: 0.14em; text-transform: uppercase; }
+
+/* ==============================
+   POST FOOTER: tags on the left, share buttons on the right of the same line
+   (on narrow screens the buttons wrap under the tags).
+   ============================== */
+.qlog-post .post-footer-editorial {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+
+  .share-bar {
+    margin: 0 0 0 auto;
+    padding: 0;
+  }
+}
+
+@media (max-width: 849px) {
+  .qlog-post .post-footer-editorial .share-bar { margin-left: 0; }
 }
