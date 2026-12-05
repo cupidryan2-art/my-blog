@@ -207,6 +207,7 @@ body.sum-body {
 /* 更多风格: the button in the bar and its neon panel (_includes/style-menu.html) */
 html[lang^="en"] :is(.sum-styles-btn, .sum-styles) .qlog-zh, html:not([lang^="en"]) :is(.sum-styles-btn, .sum-styles) .qlog-en { display: none; }
 .sum-styles-btn { gap: 7px; padding: 0 13px 0 11px; letter-spacing: 0.04em; white-space: nowrap; }
+.sum-styles-btn .qlog-zh { font: 400 15px/1 var(--ff-zh-display); letter-spacing: 0.08em; font-synthesis: none; }
 .sum-styles-btn:hover { transform: translateY(-1px); }
 .sum-styles-btn[aria-expanded="true"] { background: var(--sum-panel); box-shadow: 0 0 0 1px var(--sum-accent), 0 8px 24px -8px var(--sum-glow); }
 .sum-styles-btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; }
@@ -225,7 +226,9 @@ html[lang^="en"] :is(.sum-styles-btn, .sum-styles) .qlog-zh, html:not([lang^="en
   }
   a:hover, a:focus-visible { background: var(--sum-panel); transform: translateX(3px); outline: none; }
   .qlog-styles-name { font: 700 17px/1.1 var(--ff-display); letter-spacing: 0.06em; text-transform: uppercase; }
-  .qlog-styles-note { font: 500 12.5px/1.35 var(--ff-ui); color: var(--sum-ink-2); }
+  /* The Chinese display face has one weight and thin counters: set it large and never faux-bold it. */
+  .qlog-styles-name .qlog-zh { font: 400 25px/1.05 var(--ff-zh-display); letter-spacing: 0.1em; font-synthesis: none; }
+  .qlog-styles-note { font: 400 13px/1.4 var(--ff-text); color: var(--sum-ink-2); }
   a[aria-current] .qlog-styles-name { color: var(--sum-pink); }
   a[aria-current] .qlog-styles-name::after { content: " ✦"; }
 }
