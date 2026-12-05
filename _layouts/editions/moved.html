@@ -1,0 +1,21 @@
+{%- comment -%}
+  A page left at the Editions look's old address (/editions/…): it forwards to the same page under the new
+  one (/winter/…). Made by _plugins/editions.rb. The script keeps the #chapter of an old link; the meta tag
+  covers readers without scripts; the link covers everything else.
+{%- endcomment -%}
+{%- assign to = page.moved_to | relative_url -%}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title | strip_html }} | {{ site.title }}</title>
+  {% if site.qlog_noindex %}<meta name="robots" content="noindex,follow">{% endif %}
+  <link rel="canonical" href="{{ page.moved_to | absolute_url }}">
+  <meta http-equiv="refresh" content="0; url={{ to }}">
+  <script>location.replace({{ to | jsonify }} + location.search + location.hash)</script>
+</head>
+<body>
+  <p><a href="{{ to }}">{{ page.title | strip_html }}</a></p>
+</body>
+</html>

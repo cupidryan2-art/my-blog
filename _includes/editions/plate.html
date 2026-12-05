@@ -12,7 +12,7 @@
   {%- if head == '/assets/' -%}{%- assign shot = src -%}{%- endif -%}
 {%- endif -%}
 <li class="ed-plate{% if shot %} ed-plate-photo{% endif %}">
-  <a href="{{ '/editions' | append: p.url | relative_url }}">
+  <a href="{{ site.data.editions.path | append: p.url | relative_url }}">
     <span class="ed-plate-no">{% if include.index < 10 %}0{% endif %}{{ include.index }}</span>
     <span class="ed-plate-body">
       <span class="ed-plate-title">{{ p.title }}</span>

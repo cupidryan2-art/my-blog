@@ -1,7 +1,11 @@
-# Editions look (/editions/): the masthead, the chapters, and the paintings they open with.
+# Editions look (冬 / Winter, at /winter/): the masthead, the chapters, and the paintings they open with.
 # A post goes into the first chapter that lists one of its categories (in the post's own order);
 # a post no chapter claims goes into the chapter marked rest: true. _plugins/editions.rb sorts them.
 # Named like its siblings (Qlog Editions · Spring ’26 / Fall ’26): the brand, then the season.
+# path: where the look lives. moved_from: its old address; every page there now forwards to the new one
+# (_plugins/editions.rb, _layouts/editions/moved.html). _data/styles.yml repeats the path.
+path: /winter
+moved_from: /editions
 title: Qlog Editions
 season: 冬
 season_en: Winter

@@ -498,7 +498,7 @@ const path = require('node:path');
       await page.setViewportSize(before.viewport);
       await page.emulateMedia(before.media);
     }
-    // 更多风格 (from _data/styles.yml) and the Editions look (/editions/, posts copied by _plugins/editions.rb).
+    // 更多风格 (from _data/styles.yml) and the Editions look (冬, at /winter/; posts copied by _plugins/editions.rb).
     {
       const basePath = new URL(origin).pathname.replace(/\/$/, '');
       const essay = '/posts/' + encodeURIComponent('吴哥窟') + '/';
@@ -507,18 +507,23 @@ const path = require('node:path');
       await tab.click();
       const styles = await page.locator('#qlogStyles a').evaluateAll(as => as.map(a => [a.dataset.style, new URL(a.href).pathname]));
       assert.ok(styles.length >= 2 && page.url().endsWith(essay), 'More styles opens a menu in place: ' + JSON.stringify(styles));
-      assert.deepEqual(styles.find(s => s[0] === 'editions'), ['editions', basePath + '/editions' + essay], 'Editions link keeps the post');
+      assert.deepEqual(styles.find(s => s[0] === 'editions'), ['editions', basePath + '/winter' + essay], 'Editions link keeps the post');
       await page.keyboard.press('Escape');
       assert.ok(await page.locator('#qlogStyles').isHidden(), 'Esc closes the styles menu');
       await tab.click();
       await page.locator('#qlogStyles a[data-style="editions"]').click();
-      await page.waitForURL('**/editions' + essay);
+      await page.waitForURL('**/winter' + essay);
       assert.equal(await page.locator('link[rel=canonical]').evaluate(l => new URL(l.href).pathname), basePath + essay, 'Editions copy points canonical at the post');
       assert.equal(await page.locator('.ed-rail-nav a[aria-current]').getAttribute('data-chapter'), 'essays');
       await page.locator('.ed-bar [data-qlog-styles]').click();
       await page.locator('#qlogStyles a[data-style="classic"]').click();
       await page.waitForURL('**' + essay);
-      await page.goto(origin + '/editions/');
+      // The look's old address forwards, post by post and with the chapter anchor.
+      await page.goto(origin + '/editions' + essay);
+      await page.waitForURL('**/winter' + essay);
+      await page.goto(origin + '/editions/#reading');
+      await page.waitForURL('**/winter/#reading');
+      await page.goto(origin + '/winter/');
       assert.equal(await page.locator('.ed-chapter').count(), 5, 'Editions: five chapters');
       assert.ok(await page.locator('.ed-plate').count() >= 4, 'Editions: post rows');
       await page.locator('#qlogLang').click();
