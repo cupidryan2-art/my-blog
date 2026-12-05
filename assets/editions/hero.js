@@ -133,14 +133,14 @@
     var wide = W / H >= 0.9, grow = 1 + c * 0.06;
     var hA, hB, ax0, ay0, ax1, ay1, bx0, by0, bx1, by1;
     if (wide) {
-      hA = 0.86 * H; hB = 0.94 * H;
+      hA = 0.86 * H; hB = 0.9 * H;
       ax0 = Math.min(0.19 * W, 0.5 * W - 190 * dpr - hA * arA * 0.42); ay0 = 0.5 * H;
-      bx0 = Math.max(0.83 * W, 0.5 * W + 190 * dpr + hB * arB * 0.42); by0 = 0.62 * H;
+      bx0 = Math.max(0.83 * W, 0.5 * W + 212 * dpr + hB * arB * 0.5); by0 = 0.57 * H;   // clear of the card
       ax1 = 0.5 * W - hA * arA * 0.47; ay1 = 0.52 * H;
-      bx1 = 0.5 * W + hB * arB * 0.46; by1 = 0.62 * H;
+      bx1 = 0.5 * W + hB * arB * 0.46; by1 = 0.57 * H;
     } else {
-      hA = 0.4 * H; hB = 0.42 * H;
-      ax0 = 0.3 * W; ay0 = 0.23 * H; bx0 = 0.72 * W; by0 = 0.8 * H;
+      hA = 0.4 * H; hB = 0.46 * H;
+      ax0 = 0.3 * W; ay0 = 0.23 * H; bx0 = 0.74 * W; by0 = 0.765 * H;
       ax1 = 0.5 * W - hA * arA * 0.42; ay1 = 0.36 * H; bx1 = 0.5 * W + hB * arB * 0.44; by1 = 0.6 * H;
     }
     var wA = hA * arA * grow, wB = hB * arB * grow; hA *= grow; hB *= grow;
@@ -149,8 +149,8 @@
     var ay = ay0 + (ay1 - ay0) * c + Math.sin(t * 0.7) * 0.012 * H + ptr.y * 14 * dpr;
     var bx = bx0 + (bx1 - bx0) * c + off + ptr.x * 32 * dpr;
     var by = by0 + (by1 - by0) * c + Math.sin(t * 0.6 + 2) * 0.012 * H + ptr.y * 20 * dpr;
-    // The spark: at the right figure's outstretched hand, where the two meet.
-    var fx = bx1 - hB * arB * 0.5 + hB * arB * 0.03, fy = by1 - hB * 0.5 + hB * 0.3;
+    // The spark: at the right figure's raised hand (9% across, 19.5% down her picture), where the two meet.
+    var fx = bx1 - hB * arB * 0.5 + hB * arB * 0.09, fy = by1 - hB * 0.5 + hB * 0.195;
     gl.uniform2f(U.R, W, H);
     gl.uniform2f(U.I0, imgs[0].naturalWidth, imgs[0].naturalHeight);
     gl.uniform4f(U.G, -ptr.x * 9 * dpr, -ptr.y * 6 * dpr - p * 0.03 * H, 1.06 + p * 0.08, 0);
