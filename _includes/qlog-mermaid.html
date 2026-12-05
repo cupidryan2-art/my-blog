@@ -1,0 +1,7 @@
+{%- comment -%}
+  Flowcharts (```mermaid blocks) for the looks that print a post's raw content: winter, spring, summer, fall.
+  Include it only where a post with `mermaid: true` is on the page. The library address is the one the
+  default look uses (Chirpy's _data/origin), so every look draws with the same build.
+{%- endcomment -%}
+{%- include origin-type.html -%}
+<script defer src="{{ '/assets/js/qlog-mermaid.js' | relative_url }}" data-lib="{{ site.data.origin[type].mermaid.js | relative_url }}"></script>

@@ -36,3 +36,5 @@ layout: summer/base
   </article>
   {%- endfor %}
 </main>
+{%- assign with_charts = site.posts | where_exp: 'p', 'p.mermaid' %}
+{%- if with_charts.size > 0 %}{% include qlog-mermaid.html %}{% endif %}

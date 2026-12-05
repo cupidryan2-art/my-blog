@@ -97,6 +97,7 @@ layout: spring/base
   <script src="{{ '/assets/js/data/mathjax.js' | relative_url }}"></script>
   <script id="MathJax-script" async src="{{ site.data.origin[type].mathjax.js | relative_url }}"></script>
   {%- endif %}
+  {%- if post.mermaid %}{% include qlog-mermaid.html %}{% endif %}
 {%- else %}
   <section class="sp-chapter-body sp-post-body sp-post-missing">
     <p data-en="This page has lost its post.">这一页找不到对应的文章。</p>
