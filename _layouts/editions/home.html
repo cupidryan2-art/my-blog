@@ -39,8 +39,8 @@ layout: editions/base
       <p class="ed-card-sign">Ruijie Qiu</p>
       <h1 class="ed-card-title" id="edTitle">
         <span class="ed-card-t1">Qlog</span>
-        <span class="ed-card-t2" data-en="Editions">画册</span>
-        <span class="ed-card-t3" data-en="{{ ed.issue_en | escape }}">{{ ed.issue }}</span>
+        <span class="ed-card-t2" data-en="{{ ed.season_en | escape }}">{{ ed.season }}</span>
+        <span class="ed-card-t3">Editions {{ ed.year }}</span>
       </h1>
       <p class="ed-card-lead">
         <span data-en="{{ ed.lead_en | escape }}">{{ ed.lead }}</span><br>

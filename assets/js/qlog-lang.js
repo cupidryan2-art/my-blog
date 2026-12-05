@@ -20,7 +20,7 @@
     '友链': 'Links', '足迹': 'Footprints', '文章': 'Post', '取消': 'Cancel',
     '最近更新': 'Recently Updated', '热门标签': 'Trending Tags', '文章内容': 'Contents',
     '搜索结果为空': 'No results found.', '保留部分权利。': 'Some rights reserved.',
-    '本站采用': 'Using the', '主题': 'theme', '更多风格': 'More styles', 'Qlog 画册': 'Qlog Editions'
+    '本站采用': 'Using the', '主题': 'theme', '更多风格': 'More styles'
   };
   var ATTR = {
     '搜索...': 'Search...', '搜索': 'Search',

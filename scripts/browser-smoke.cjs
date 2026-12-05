@@ -447,11 +447,11 @@ const path = require('node:path');
         assert.ok(await fits(), 'summer reader 375: overflow in ' + id);
       }
       // The style holds: every in-site link on the Summer pages stays under /summer/ (or is an asset),
-      // except the header's one deliberate switch to the classic style.
+      // except the header's one deliberate switch to the classic style and the 更多风格 menu (.qlog-styles).
       for (const route of ['', 'read/', 'about/']) {
         await page.goto(sum + route);
         const leaks = await page.evaluate(prefix => [...document.querySelectorAll('a[href]')]
-          .filter(a => a.origin === location.origin && !a.closest('.sum-bar'))
+          .filter(a => a.origin === location.origin && !a.closest('.sum-bar, .qlog-styles'))
           .map(a => a.pathname).filter(p => !p.startsWith(prefix + '/summer/') && !p.startsWith(prefix + '/assets/')), base);
         assert.deepEqual(leaks, [], 'summer /' + route + ': links leave the Summer style');
       }
@@ -528,6 +528,17 @@ const path = require('node:path');
       await page.evaluate(() => window.scrollTo(0, document.querySelector('.ed-hero').offsetHeight * 0.4));
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(output, 'editions-hero.png') });
+      // Every style in the menu opens, offers the same menu back and marks itself (a style without its own
+      // button gets the floating one from _plugins/styles.rb).
+      await page.goto(origin + '/');
+      const all = await page.locator('#qlogStyles a').evaluateAll(as => as.map(a => [a.dataset.style, a.href]));
+      for (const [id, href] of all) {
+        await page.goto(href);
+        await page.locator('[data-qlog-styles]:visible').first().click();
+        assert.deepEqual(await page.locator('#qlogStyles a').evaluateAll(as => as.map(a => a.dataset.style)), all.map(s => s[0]), id + ': offers every style');
+        assert.equal(await page.locator('#qlogStyles a[aria-current]').getAttribute('data-style'), id, id + ': marks itself in the menu');
+        await page.keyboard.press('Escape');
+      }
     }
     // ---- Spring edition (/spring/ and /spring/posts/<slug>/, branch style/spring) ----
     // Layout at 375 / 1280 / a short 1000x490 window in light and dark: no sideways overflow, the hero's
