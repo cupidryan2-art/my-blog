@@ -3,9 +3,11 @@ layout: editions/base
 ---
 {%- comment -%}
   Editions home (/winter/).
-  Hero: a landscape with two figure groups, lifted out of their paintings, flying in from the sides
-  (assets/editions/hero.js draws the layers in WebGL; the <img>s are its textures and the no-WebGL view).
-  Scrolling brings the figures together; where they meet a spark opens into a night sky.
+  Hero: a landscape; two figures lifted out of their paintings fly in from the sides and reach for each
+  other over the title card — the Muse with both arms out, Apollo holding a laurel wreath out to her.
+  Around them, things of today in one blue: his headphones, a turning record, a paper plane.
+  (assets/editions/hero.js draws the layers in WebGL; the <img>s are its textures and the no-WebGL view.)
+  Scrolling brings the two together; where her fingertips reach the wreath a spark opens into a night sky.
   Then one section per chapter of _data/editions.yml: night sky, the title, and the chapter's figure in
   front of the title; below it a torn sheet of paper with the chapter's posts.
 {%- endcomment -%}
@@ -18,8 +20,10 @@ layout: editions/base
   <div class="ed-hero-stage">
     <div class="ed-hero-art" aria-hidden="true">
       <img class="ed-hero-ground" src="{{ img }}{{ ed.hero.ground }}" alt="" fetchpriority="high" decoding="async">
+      <img class="ed-hero-prop ed-hero-record" src="{{ img }}{{ ed.hero.record }}" alt="" decoding="async">
       <img class="ed-hero-fig ed-hero-left" src="{{ img }}{{ ed.hero.left }}" alt="" decoding="async">
       <img class="ed-hero-fig ed-hero-right" src="{{ img }}{{ ed.hero.right }}" alt="" decoding="async">
+      <img class="ed-hero-prop ed-hero-plane" src="{{ img }}{{ ed.hero.plane }}" alt="" decoding="async">
       <canvas class="ed-hero-fx"></canvas>
     </div>
 
