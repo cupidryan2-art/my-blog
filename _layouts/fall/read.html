@@ -18,6 +18,8 @@
   <script>if(/[?&]p=[^&]/.test(location.search))document.documentElement.classList.add('fl-want')</script>
   {% include fall/read-style.html %}
   <script defer src="{{ '/assets/fall/read.js' | relative_url }}"></script>
+  {%- assign with_charts = site.posts | where_exp: 'p', 'p.mermaid' %}
+  {%- if with_charts.size > 0 %}{% include qlog-mermaid.html %}{% endif %}
 </head>
 <body>
 <canvas id="flStage" class="fl-stage" aria-hidden="true"></canvas>

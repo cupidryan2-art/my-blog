@@ -38,3 +38,4 @@ layout: editions/base
 <script src="{{ '/assets/js/data/mathjax.js' | relative_url }}"></script>
 <script id="MathJax-script" async src="{{ site.data.origin[type].mathjax.js | relative_url }}"></script>
 {%- endif -%}
+{%- if post.mermaid -%}{%- include qlog-mermaid.html -%}{%- endif -%}
