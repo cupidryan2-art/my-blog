@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  /* Editions look (/editions/): everything on the page that moves with scroll.
+  /* Editions look (/winter/): everything on the page that moves with scroll.
      One damped scroll position (sy trails window.scrollY) drives it all, so motion eases instead of
      stepping with the wheel:
      - hero progress p → window.qlogEditions.p (assets/editions/hero.js draws from it), --p / --fade on the
