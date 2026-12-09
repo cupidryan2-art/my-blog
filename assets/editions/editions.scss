@@ -198,9 +198,9 @@ html.qlog-lang-pending body { visibility: hidden; }
 }
 .ed-guides .gd { stroke-dasharray: 0.004 0.004; opacity: 0; transition: opacity 0.8s ease; stroke-dashoffset: 0; }
 .ed-ready .ed-guides[data-active="1"] .g1, .ed-ready .ed-guides[data-active="2"] .g2, .ed-ready .ed-guides[data-active="3"] .g3,
-.ed-ready .ed-guides[data-active="4"] .g4, .ed-ready .ed-guides[data-active="5"] .g5 { stroke-dashoffset: 0; }
+.ed-ready .ed-guides[data-active="4"] .g4, .ed-ready .ed-guides[data-active="5"] .g5, .ed-ready .ed-guides[data-active="6"] .g6 { stroke-dashoffset: 0; }
 .ed-ready .ed-guides[data-active="1"] .gd.g1, .ed-ready .ed-guides[data-active="3"] .gd.g3,
-.ed-ready .ed-guides[data-active="4"] .gd.g4, .ed-ready .ed-guides[data-active="5"] .gd.g5 { opacity: 0.6; }
+.ed-ready .ed-guides[data-active="4"] .gd.g4, .ed-ready .ed-guides[data-active="5"] .gd.g5, .ed-ready .ed-guides[data-active="6"] .gd.g6 { opacity: 0.6; }
 
 .ed-card {
   position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%);

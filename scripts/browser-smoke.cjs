@@ -524,7 +524,7 @@ const path = require('node:path');
       await page.goto(origin + '/editions/#reading');
       await page.waitForURL('**/winter/#reading');
       await page.goto(origin + '/winter/');
-      assert.equal(await page.locator('.ed-chapter').count(), 5, 'Editions: five chapters');
+      assert.equal(await page.locator('.ed-chapter').count(), 6, 'Editions: six chapters');
       assert.ok(await page.locator('.ed-plate').count() >= 4, 'Editions: post rows');
       await page.locator('#qlogLang').click();
       assert.equal(await page.locator('.ed-rail-name').first().innerText(), 'Essays', 'Editions: EN labels');
@@ -594,8 +594,8 @@ const path = require('node:path');
         await page.screenshot({ path: path.join(output, `spring-${width}x${height}-${mode}.png`) });
       }
     }
-    assert.equal(await page.locator('[data-spring-chapter]').count(), 4, 'spring: four chapters');
-    assert.equal(await page.locator('.sp-chapter .sp-lead-title a').count(), 4, 'spring: every chapter has a lead post');
+    assert.equal(await page.locator('[data-spring-chapter]').count(), 5, 'spring: five chapters');
+    assert.equal(await page.locator('.sp-chapter .sp-lead-title a').count(), 5, 'spring: every chapter has a lead post');
     assert.equal(await page.locator('.sp-year li').count(), await page.locator('.sp-hero-lede').evaluate(el => parseInt(el.textContent, 10)), 'spring: the index lists every post');
     assert.deepEqual(await page.locator('img').evaluateAll(imgs => imgs.filter(i => !i.hasAttribute('alt')).length), 0, 'spring: img without alt');
     // Mode: shares Chirpy's sessionStorage key.
