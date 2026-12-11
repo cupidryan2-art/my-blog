@@ -5,8 +5,8 @@ lang: zh-CN
 timezone: Asia/Shanghai
 
 title: Qlog
-tagline: "Data Science · XMUM"
-description: "Qlog — Data Science · XMUM"
+tagline: "Data Science · Xiamen University"
+description: "Qlog — Data Science · Xiamen University"
 
 url: "https://cupidryan2-art.github.io"
 baseurl: "/my-blog"

@@ -39,8 +39,16 @@ chapters:
     lead_en: Things worked out slowly.
     categories: [math]
 
-  - id: places
+  - id: careers
     numeral: IV
+    name: 求职经验
+    name_en: Job Hunt
+    lead: 笔试、面试，和被问到的那些问题。
+    lead_en: Written tests, interviews, and the questions they asked.
+    categories: [求职经验]
+
+  - id: places
+    numeral: V
     name: 足迹
     name_en: Footprints
     lead: 走过的城市，和住过的地方。
@@ -48,7 +56,7 @@ chapters:
     kind: places
 
   - id: about
-    numeral: V
+    numeral: VI
     name: 关于
     name_en: About
     lead: 写字的人。
@@ -72,6 +80,7 @@ art:
   essays:  { cut: cut-villers.webp,   wash: wash-villers.jpg }
   reading: { cut: cut-aristotle.webp, wash: wash-aristotle.jpg }
   math:    { cut: cut-lavoisier.webp, wash: wash-lavoisier.jpg }
+  careers: { cut: cut-bronzino.webp,  wash: wash-bronzino.jpg }
   places:  { cut: cut-moon.webp,      wash: wash-moon.jpg }
   about:   { cut: cut-rembrandt.webp, wash: wash-rembrandt.jpg }
 credits:
@@ -82,5 +91,6 @@ credits:
   - { title: Marie Joséphine Charlotte du Val d'Ognes, artist: Marie Denise Villers, year: "1801", source: "https://www.metmuseum.org/art/collection/search/437903" }
   - { title: Aristotle with a Bust of Homer, artist: Rembrandt van Rijn, year: "1653", source: "https://www.metmuseum.org/art/collection/search/437394" }
   - { title: Antoine Laurent Lavoisier and Marie Anne Lavoisier, artist: Jacques Louis David, year: "1788", source: "https://www.metmuseum.org/art/collection/search/436106" }
+  - { title: Portrait of a Young Man, artist: Bronzino, year: "1530s", source: "https://www.metmuseum.org/art/collection/search/435802" }
   - { title: Two Men Contemplating the Moon, artist: Caspar David Friedrich, year: "ca. 1825–30", source: "https://www.metmuseum.org/art/collection/search/438417" }
   - { title: Self-Portrait, artist: Rembrandt van Rijn, year: "1660", source: "https://www.metmuseum.org/art/collection/search/437397" }
