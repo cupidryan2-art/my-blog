@@ -182,10 +182,29 @@ html.qlog-lang-pending body { visibility: hidden; }
 .ed-hero-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .ed-hero-art { position: absolute; inset: 0; }
 .ed-hero-ground, .ed-hero-fx { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
-/* The still view (no WebGL / reduced motion): the same three layers, placed with CSS. */
-.ed-hero-fig { position: absolute; max-width: none; height: 84vh; top: 9vh; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.35)); }
-.ed-hero-left { left: max(-4vw, calc(50% - 44vh - 26rem)); }
-.ed-hero-right { right: max(-4vw, calc(50% - 46vh - 26rem)); top: 12vh; }
+/* The still view (no WebGL / reduced motion): the same layers, placed with CSS the way hero.js places
+   them at rest. --fig is the figures' height; --line is the height of the line on which her fingertips
+   and his wreath almost meet, a little above the card (the card is about 29.2rem tall, centred at 52%).
+   The fractions are where the hand and the wreath sit inside their pictures (TIP and RIM in hero.js). */
+.ed-hero-art { --fig: 78vh; --line: calc(52vh - 14.6rem - var(--fig) * 0.09); }
+.ed-hero-fig { position: absolute; max-width: none; height: var(--fig); filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.35)); }
+.ed-hero-left { right: calc(50% + var(--fig) * 0.026); top: calc(var(--line) - var(--fig) * 0.148); }
+.ed-hero-right { left: calc(50% + var(--fig) * 0.018); top: calc(var(--line) - var(--fig) * 0.073); }
+.ed-hero-prop { position: absolute; max-width: none; filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.35)); }
+.ed-hero-record { left: calc(50% - var(--fig) * 0.34 - 15vh); top: calc(var(--line) + var(--fig) * 0.852 - 13vh); width: 30vh; transform: rotate(-7deg) scaleY(0.42); }
+.ed-hero-plane { right: calc(50% + var(--fig) * 0.62); top: calc(var(--line) + 18vh); width: 13vh; transform: rotate(-8deg); }
+@media (min-aspect-ratio: 9/10) and (max-height: 743px) {      /* no room above the card: one on either side */
+  .ed-hero-art { --line: calc(52vh - 10.2rem); }
+  .ed-hero-left { right: calc(50% + 10.75rem + 8px); }
+  .ed-hero-right { left: calc(50% + 10.75rem); }
+  .ed-hero-record { left: calc(50% - 10.75rem - var(--fig) * 0.34 - 15vh); }
+  .ed-hero-plane { right: calc(50% + 10.75rem + var(--fig) * 0.6); }
+}
+@media (max-aspect-ratio: 9/10) {
+  .ed-hero-art { --fig: 44vh; --line: calc(50vh - 13.9rem - var(--fig) * 0.09); }
+  .ed-hero-record { left: auto; right: 4vw; top: auto; bottom: -1vh; width: 22vh; }
+  .ed-hero-plane { right: auto; left: 8vw; top: auto; bottom: 7vh; width: 10vh; transform: rotate(-8deg); }
+}
 .ed-hero-fx { opacity: 0; }
 .ed-gl .ed-hero-fx { opacity: 1; }
 .ed-gl .ed-hero-art img { visibility: hidden; }
@@ -479,9 +498,6 @@ html.qlog-lang-pending body { visibility: hidden; }
   .ed-bar { padding: 0 0.4rem 0 0.9rem; }
   .ed-bar-link { padding: 0.5rem 0.4rem; font-size: 1.05rem; }
   .ed-pill { padding: 0.5rem 0.85rem 0.55rem; font-size: 1rem; }
-  .ed-hero-fig { height: 42vh; }
-  .ed-hero-left { left: -6vw; top: 6vh; }
-  .ed-hero-right { right: -8vw; top: auto; bottom: 2vh; }
   .ed-card-title { font-size: 2.9rem; margin-bottom: 1.6rem; }
   .ed-card { top: 50%; }
   .ed-card::before { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(7, 8, 13, 0.34); }

@@ -63,14 +63,19 @@ chapters:
     lead_en: The one writing.
     kind: about
 
-# Paintings in assets/editions/img/ — The Metropolitan Museum of Art, Open Access (CC0).
-# hero: the landscape behind the opening screen and the two figure groups that fly in over it.
+# Paintings in assets/editions/img/ — The Metropolitan Museum of Art and The Cleveland Museum of Art,
+# Open Access (CC0).
+# hero: the landscape behind the opening screen; the two figures that fly in over it and reach for each
+# other (left: the Muse; right: Apollo with his wreath — the headphones are painted on, not in the
+# original); and two drawn things, a record and a paper plane (prop-*.webp, made for this page).
 # Each chapter id: its figure, lifted out of the painting (cut-<name>.webp), and a tiny blurred
 # colour wash of the same painting (wash-<name>.jpg) behind the chapter's night sky.
 hero:
   ground: andes.jpg
-  left: cut-storm.webp
-  right: cut-vermeer.webp
+  left: cut-polyhymnia.webp
+  right: cut-apollo.webp
+  record: prop-record.webp
+  plane: prop-plane.webp
 art:
   essays:  { cut: cut-villers.webp,   wash: wash-villers.jpg }
   reading: { cut: cut-aristotle.webp, wash: wash-aristotle.jpg }
@@ -81,7 +86,8 @@ art:
 credits:
   - { title: Heart of the Andes, artist: Frederic Edwin Church, year: "1859", source: "https://www.metmuseum.org/art/collection/search/10481" }
   - { title: The Storm, artist: Pierre-Auguste Cot, year: "1880", source: "https://www.metmuseum.org/art/collection/search/435997" }
-  - { title: Young Woman with a Water Pitcher, artist: Johannes Vermeer, year: "ca. 1662", source: "https://www.metmuseum.org/art/collection/search/437881" }
+  - { title: "Polyhymnia, Muse of Eloquence", artist: Charles Meynier, year: "1800", source: "https://www.clevelandart.org/art/2003.6.1" }
+  - { title: "Apollo, God of Light, Eloquence, Poetry and the Fine Arts with Urania, Muse of Astronomy", artist: Charles Meynier, year: "1798", source: "https://www.clevelandart.org/art/2003.6.3" }
   - { title: Marie Joséphine Charlotte du Val d'Ognes, artist: Marie Denise Villers, year: "1801", source: "https://www.metmuseum.org/art/collection/search/437903" }
   - { title: Aristotle with a Bust of Homer, artist: Rembrandt van Rijn, year: "1653", source: "https://www.metmuseum.org/art/collection/search/437394" }
   - { title: Antoine Laurent Lavoisier and Marie Anne Lavoisier, artist: Jacques Louis David, year: "1788", source: "https://www.metmuseum.org/art/collection/search/436106" }
