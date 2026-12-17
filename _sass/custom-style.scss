@@ -973,6 +973,11 @@ h1 {
     pre { border-radius: var(--r-md) !important; }
   }
 
+  // A code block's lines sit in a table (Rouge): it is not a data table, and its <code> is the block
+  // around that table, not a word in a sentence. Without this the block gets blank bands above and below.
+  .highlight > code { display: block; padding: 0; background: none; border-radius: 0; }
+  .highlight table { margin: 0; border-radius: 0; box-shadow: none; }
+
   table {
     border-collapse: separate;
     border-spacing: 0;
