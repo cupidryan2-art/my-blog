@@ -64,6 +64,15 @@
 }
 
 /* ---------- tokens: light = summer dusk ---------- */
+/* ZCOOL XiaoWei draws 回 (U+56DE) as a solid block (a fault in the font; checked for every other
+   character the site uses, which are fine). Take that one character from a font on the device instead:
+   this face covers only U+56DE and sits before ZCOOL XiaoWei in --ff-text. */
+@font-face {
+  font-family: "Qlog Hui";
+  src: local("Songti SC"), local("STSongti-SC-Regular"), local("Noto Serif SC"), local("Noto Serif CJK SC"), local("Source Han Serif SC"),
+       local("SimSun"), local("STSong"), local("PingFang SC"), local("Microsoft YaHei"), local("Noto Sans CJK SC"), local("Noto Sans SC");
+  unicode-range: U+56DE;
+}
 :root {
   --sum-bg: #fbf1ea;
   --sum-bg-2: #f6e3ee;
@@ -122,7 +131,7 @@
   --ff-display: "Anybody", "ZCOOL QingKe HuangYou", "PingFang SC", "Microsoft YaHei", sans-serif;
   --ff-num: "Monoton", "Anybody", sans-serif;
   --ff-ui: "Syne", "ZCOOL QingKe HuangYou", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --ff-text: "Fraunces", "ZCOOL XiaoWei", "Songti SC", "Noto Serif SC", serif;
+  --ff-text: "Fraunces", "Qlog Hui", "ZCOOL XiaoWei", "Songti SC", "Noto Serif SC", serif;
   --ff-zh-display: "ZCOOL QingKe HuangYou", "PingFang SC", "Microsoft YaHei", sans-serif;
   --ff-brush: "Ma Shan Zheng", "Mr Dafoe", cursive;
   --sum-bar-h: 60px;
