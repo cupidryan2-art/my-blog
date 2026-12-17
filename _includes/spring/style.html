@@ -344,6 +344,14 @@ body.sp-body {
 .sp-prose code { padding: .12em .4em; border-radius: 6px; background: var(--sp-bg-2); font: .84em/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
 .sp-prose pre { overflow-x: auto; padding: 16px 18px; border-radius: 14px; background: var(--sp-bg-2); line-height: 1.6; }
 .sp-prose pre code { padding: 0; background: none; }
+/* A fenced code block arrives as <div class="highlight"><code><table class="rouge-table">: one <pre> for the
+   line numbers, one for the lines. The box is the .highlight; the table and its cells add nothing. */
+.sp-prose .highlight { margin: 1.5em 0; border-radius: 14px; background: var(--sp-bg-2); overflow: hidden; }
+.sp-prose .highlight > code { display: block; padding: 0; background: none; border-radius: 0; }
+.sp-prose .highlight table { font-size: 1em; }
+.sp-prose .highlight td { padding: 0; border: 0; }
+.sp-prose .highlight pre { margin: 0; border-radius: 0; background: none; }
+.sp-prose .highlight .rouge-gutter pre { padding-right: 4px; color: var(--sp-ink-3); -webkit-user-select: none; user-select: none; }
 .sp-prose table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .92em; }
 .sp-prose th, .sp-prose td { padding: 8px 14px; border-bottom: 1px solid var(--sp-line); text-align: left; }
 .sp-prose th { font-weight: 400; font-style: italic; color: var(--sp-ink-3); }
